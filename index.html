@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Level up tracker</title>
+<meta name="claude:search" content="A personal training platform for an eight-month software-engineering interview grind: a day-by-day schedule with tick boxes, a live countdown to Codeforces, CodeChef, LeetCode and AtCoder contests, the full Striver A2Z DSA sheet with practice links and progress, a competitive-programming ladder with rating log, study tracks for system design, development, DevOps, CS fundamentals and AI/ML, and a resource library. Similar to a study planner or habit tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e3f3f8);--card:light-dark(#ffffff,#0c3142);--soft:light-dark(#eef8fb,#0a2a39);--line:light-dark(#b8d9e4,#1d4d61);--mute:light-dark(#3e6070,#9ec4d1);--hot:#ff2e7e;--hotink:#fff;--ok:light-dark(#08835a,#43dc9c);--warn:light-dark(#a35a00,#ffb35c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:var(--ink);color:var(--bg);padding:18px 0 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.02em}
+header .sub{color:color-mix(in srgb,var(--bg) 75%,transparent);font-size:15px;margin-top:6px}
+.next{background:var(--hot);color:var(--hotink);border-radius:14px;padding:10px 16px;display:grid;gap:2px;text-decoration:none;max-width:420px}
+.next b{font-family:"Space Grotesk";font-size:24px;font-variant-numeric:tabular-nums}
+.next span{font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;padding:12px 14px;border-radius:12px 12px 0 0;color:color-mix(in srgb,var(--bg) 80%,transparent);font-weight:500}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding:24px 0 60px}
+.status{font-size:13px;color:var(--mute);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.daybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.daybar h2{font-size:clamp(24px,3.4vw,34px);margin-right:auto}
+.phase{border-left:6px solid var(--hot);padding:10px 14px;background:var(--soft);border-radius:10px;margin-bottom:14px}
+.phase b{font-family:"Space Grotesk"}.phase div{font-size:14px;color:var(--mute)}
+.meter{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--hot)}
+.blocks{display:grid;gap:10px;margin-top:14px}
+.blk{display:grid;grid-template-columns:118px minmax(0,1fr) 48px;gap:12px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.blk.done{background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.blk.live{border-color:var(--hot);box-shadow:0 0 0 2px color-mix(in srgb,var(--hot) 35%,transparent)}
+.blk .t{font-family:"Space Grotesk";font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+.blk h3{font-size:18px;margin-bottom:4px}.blk p{margin:2px 0;font-size:15px}
+@media(max-width:600px){.blk{grid-template-columns:minmax(0,1fr) 48px}.blk .t{grid-column:1/-1}}
+.chk{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:22px;padding:0}
+.chk[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.items{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.items li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.mini{width:36px;height:36px;min-height:36px;border-radius:9px;border:2px solid var(--line);background:var(--card);padding:0;font-size:16px}
+.mini[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px;border:1px solid var(--line)}
+.LC{background:#ffa116;color:#1a1a1a;border-color:#ffa116}.GFG{background:#2f8d46;color:#fff;border-color:#2f8d46}.TUF{background:var(--ink);color:var(--bg)}
+.close{background:var(--warn);color:var(--card);border-color:var(--warn)}
+.side{display:grid;gap:16px}
+.side h3{font-size:18px;margin-bottom:10px}
+.clist{display:grid;gap:8px}
+.cx{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cx:last-child{border:0}.cx .dot{width:10px;height:28px;border-radius:4px}
+.cx a{font-weight:600;text-decoration:none}.cx small{display:block;color:var(--mute)}
+.cd{font-family:"Space Grotesk";font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
+.CF{background:#1f8acb}.CC{background:#7b5a42}.LCd{background:#ffa116}.AC{background:#222}
+.big{font-family:"Space Grotesk";font-size:40px;line-height:1}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kpi small{display:block;color:var(--mute);font-size:13px}
+textarea{width:100%;min-height:90px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{border-radius:99px;min-height:40px;padding:0 14px;font-size:14px}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.step{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;overflow:hidden}
+.step>summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:12px;align-items:center}
+.step>summary::-webkit-details-marker{display:none}
+.step>summary b{font-family:"Space Grotesk";font-size:18px}.step>summary small{color:var(--mute)}
+.sub{padding:6px 16px 2px;font-weight:600;color:var(--mute);font-size:14px;border-top:1px solid var(--line);background:var(--soft)}
+.q{display:grid;grid-template-columns:36px 36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);font-size:15px}
+.q .meta{font-size:13px;color:var(--mute)}.q .links{display:flex;gap:10px;font-size:13px;flex-wrap:wrap;justify-content:flex-end}
+.q.late .meta b{color:var(--hot)}
+@media(max-width:600px){.q{grid-template-columns:36px 36px minmax(0,1fr)}.q .links{grid-column:3;justify-content:flex-start}}
+.star[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
+.bands{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.band{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.band b{font-family:"Space Grotesk";font-size:22px}.band .row{margin-top:8px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+pre,.scroll{overflow-x:auto}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .h{font-size:12px;color:var(--mute);text-align:center}
+.cday{border:1px solid var(--line);border-radius:10px;min-height:64px;padding:6px;background:var(--card);text-align:left;font-size:13px;display:grid;align-content:space-between;gap:4px;cursor:pointer}
+.cday.today{outline:3px solid var(--hot)}.cday.off{visibility:hidden}
+.cday .bar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden}.cday .bar i{display:block;height:100%;background:var(--ok)}
+.cday .dots{display:flex;gap:3px}.cday .dots i{width:7px;height:7px;border-radius:50%}
+.month{font-family:"Space Grotesk";font-size:22px;margin:22px 0 10px}
+.trk{display:grid;gap:6px}.trk div{display:grid;grid-template-columns:28px minmax(0,1fr) 110px;gap:8px;font-size:15px;padding:6px 0;border-bottom:1px solid var(--line)}
+.trk .ok{color:var(--ok);font-weight:700}.trk small{color:var(--mute);text-align:right}
+.res a{font-weight:600}.res td small{color:var(--mute)}
+.chart{width:100%;height:260px;display:block}
+.note{font-size:13px;color:var(--mute)}
+.warn{color:var(--warn);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1>Level up: Dec 14 → Jul 31</h1><div class="sub" id="sub">Loading your plan…</div></div>
+    <a class="next" id="next" href="#contests"><span>Next contest</span><b id="nextcd">—</b><span id="nextname">Loading contests…</span></a>
+  </div>
+  <nav id="nav">
+    <a href="#today">Today</a><a href="#contests">Contests</a><a href="#striver">Striver A2Z</a><a href="#cp">CP &amp; ratings</a><a href="#tracks">Tracks</a><a href="#calendar">Calendar</a><a href="#resources">Resources</a>
+  </nav>
+</div></header>
+<main class="wrap"><p class="status" id="status">Connecting to your saved progress…</p><div id="view">Loading…</div></main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe = u => typeof u === 'string' && u.startsWith('https://') ? u : '';
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const START = new Date(2026, 11, 14), END = new Date(2027, 6, 31);
+const DAYS_TOTAL = Math.round((END - START) / 864e5) + 1;
+const fmtD = d => d.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'});
+const fmtT = ms => new Date(ms).toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});
+const hm = ms => { const x = new Date(ms); return pad(x.getHours()) + ':' + pad(x.getMinutes()); };
+const SITE = {Codeforces:'CF', CodeChef:'CC', LeetCode:'LCd', AtCoder:'AC'};
+
+let PLAN = null, STR = null, db = null, dbState = 'pending';
+const S = {striver:{}, days:{}, cp:{bands:{}, topics:{}}, ratings:[], contests:[], clog:{}, meta:{}};
+let view = 'today', selDate = null, strFilter = 'all', strQuery = '', trkSel = 'sd', openSteps = new Set();
+
+/* ---------- storage ---------- */
+const LS = 'levelup:v1';
+const lsLoad = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
+const lsSave = () => { try { localStorage.setItem(LS, JSON.stringify({striver:S.striver, days:S.days, cp:S.cp, ratings:S.ratings, clog:S.clog})); } catch {} };
+Object.assign(S, lsLoad());
+const pending = {}, chains = {};
+function put(path, data) {
+  lsSave();
+  if (dbState !== 'ready') { pending[path] = data; return; }
+  chains[path] = (chains[path] || Promise.resolve()).then(() => db.doc(path).set(data)).catch(e => status('Could not save (' + (e && e.code || 'error') + '). Your change is kept in this browser.'));
+}
+function del(path) { lsSave(); if (dbState === 'ready') chains[path] = (chains[path] || Promise.resolve()).then(() => db.doc(path).delete()).catch(() => {}); }
+const status = t => { $('#status').textContent = t; };
+
+async function connect() {
+  for (let i = 0; i < 60 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 100));
+  if (!(window.claude && window.claude.use)) { dbState = 'none'; status('Progress is saved in this browser only.'); return; }
+  try { db = await window.claude.use('db'); } catch { db = null; }
+  if (!db) { dbState = 'none'; status('Progress is saved in this browser only (sign in to sync across devices).'); return; }
+  dbState = 'ready';
+  const timer = setTimeout(() => status('Still reaching your saved progress… showing what this browser has.'), 10000);
+  let first = true;
+  const done = snap => { if (first && !snap.metadata.fromCache) { first = false; clearTimeout(timer); status('Synced. Every tick saves automatically.'); } };
+  const err = e => { clearTimeout(timer); status('Sync stopped (' + (e && e.code || 'error') + '). Changes stay in this browser.'); };
+  const coll = (name, fn) => db.collection(name).onSnapshot(s => { fn(s); done(s); lsSave(); rerender(); }, err);
+  coll('striver', s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); S.striver = o; });
+  coll('days', s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); S.days = o; });
+  coll('ratings', s => { S.ratings = s.docs.map(d => ({id:d.id, ...d.data()})); });
+  coll('clog', s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); S.clog = o; });
+  coll('contests', s => { S.contests = s.docs.map(d => d.data()).filter(c => c && typeof c.start === 'number'); buildPlan(); });
+  db.doc('cp/state').onSnapshot(d => { if (d.exists) S.cp = {bands:{}, topics:{}, ...d.data()}; lsSave(); rerender(); }, err);
+  db.doc('meta/contests').onSnapshot(d => { S.meta = d.exists ? d.data() : {}; rerender(); }, () => {});
+  for (const [p, v] of Object.entries(pending)) { delete pending[p]; put(p, v); }
+}
+
+/* ---------- contests ---------- */
+const istMs = (y, m, d, h, mi) => Date.UTC(y, m - 1, d, h, mi) - 330 * 6e4;
+function recurring() {
+  const out = [], until = Date.UTC(2027, 7, 1);
+  const weekly = (y, m, d, h, mi, step, site, name, n0, dur, url, tag) => {
+    for (let k = 0, t = istMs(y, m, d, h, mi); t < until; k++, t += step * 864e5) out.push({site, name: name.replace('#', n0 + k), start: Math.floor(t / 1000), dur, url, exp: tag});
+  };
+  weekly(2026,12,13,8,0,7,'LeetCode','Weekly Contest #',532,5400,'https://leetcode.com/contest/','scheduled weekly');
+  weekly(2026,12,19,20,0,14,'LeetCode','Biweekly Contest #',198,5400,'https://leetcode.com/contest/','scheduled biweekly');
+  weekly(2026,12,16,20,0,7,'CodeChef','Starters #',269,7200,'https://www.codechef.com/contests','scheduled weekly');
+  weekly(2026,12,14,19,0,7,'CodeChef','Monday Munch DSA Challenge #',33,10800,'https://www.codechef.com/contests','weekly (check)');
+  weekly(2027,1,9,17,30,7,'AtCoder','AtCoder Beginner Contest #',492,6000,'https://atcoder.jp/contests/','usual Saturday slot');
+  return out;
+}
+let CONTESTS = [];
+function mergeContests() {
+  const real = S.contests.map(c => ({...c, exp: ''}));
+  const near = (a, b) => a.site === b.site && Math.abs(a.start - b.start) < 3 * 3600 && (a.site !== 'AtCoder' || /Beginner/.test(a.name) === /Beginner/.test(b.name));
+  const rec = recurring().filter(r => !real.some(c => near(c, r)) && !(r.site === 'AtCoder' && r.start * 1000 < Date.UTC(2027, 0, 8)));
+  CONTESTS = [...real, ...rec].sort((a, b) => a.start - b.start);
+}
+const cKey = c => (SITE[c.site] || 'X') + c.start;
+
+/* ---------- plan ---------- */
+const GYM = ['Push — chest, shoulders, triceps','Pull — back, biceps','Legs + core','Push (hypertrophy)','Pull (hypertrophy)','Legs + core + 15 min cardio'];
+const BROT = {1:'sd', 2:'dev', 3:'cs', 4:'devops', 5:'sd', 6:'dev'};
+const TRK = {sd:['System design','Timed mock: one HLD or LLD problem from your list (45–90 min)'], dev:['Development','Polish projects / open-source PR'],
+  cs:['CS fundamentals','CS rapid revision: OS · DBMS · CN · OOP (50 questions)'], devops:['DevOps & cloud','Harden projects: CI, monitoring, cost'],
+  ai:['AI / ML / GenAI / MLOps','Paper or ML interview questions + capstone polish']};
+let DAYS = [], BYDATE = {}, STR_BY_DATE = {}, LAST_STR = '';
+function phaseOf(ds) { return PLAN.phases.find(p => ds >= p[0] && ds <= p[1]) || PLAN.phases[PLAN.phases.length - 1]; }
+function cpText(ds) {
+  const b = PLAN.cp_bands.find(x => ds >= x[0] && ds <= x[1]);
+  let t = b ? b[2] : 'CF problemset at your rating +200';
+  if (ds >= '2027-05-01') { const w = Math.floor((pd(ds) - new Date(2027, 4, 1)) / (7 * 864e5)); t += ' · topic of the week: ' + PLAN.cp_topics[w % PLAN.cp_topics.length]; }
+  return t;
+}
+function buildPlan() {
+  mergeContests();
+  DAYS = []; BYDATE = {};
+  const cnt = {sd:0, dev:0, cs:0, devops:0, ai:0};
+  const pick = t => { const L = PLAN[t], i = cnt[t]++; return i < L.length ? L[i] : TRK[t][1]; };
+  for (let d = new Date(START); d <= END; d = addD(d, 1)) {
+    const ds = ymd(d), dow = d.getDay();
+    const dayStart = d.getTime(), dayEnd = addD(d, 1).getTime();
+    const today = CONTESTS.filter(c => c.start * 1000 >= dayStart && c.start * 1000 < dayEnd);
+    const hour = c => { const x = new Date(c.start * 1000); return x.getHours() + x.getMinutes() / 60; };
+    const evening = today.filter(c => hour(c) >= 17 && hour(c) < 19);
+    const night = today.filter(c => hour(c) >= 19 && hour(c) <= 21.5);
+    const span = c => hm(c.start * 1000) + '–' + hm((c.start + c.dur) * 1000);
+    const day = {ds, dow, phase: phaseOf(ds), contests: today, blocks: []};
+    const B = (key, time, title, body, extra) => day.blocks.push({key, time, title, body, ...extra});
+    const late = ds >= '2027-06-01';
+    if (dow === 0) {
+      day.rhythm = 'Sunday: no gym (recovery) · wake 07:00 · lights out 23:00';
+      const lcw = today.find(c => c.site === 'LeetCode' && hour(c) < 12);
+      B('lcw', '08:00–09:30', lcw ? 'LIVE: LeetCode ' + lcw.name : 'LeetCode virtual contest', 'Then upsolve every problem you missed before breakfast ends.', {contest: lcw});
+      const sunItems = (STR_BY_DATE[ds] || []);
+      const mock = ds >= '2027-04-04' && Math.floor((d - START) / (7 * 864e5)) % 2 === 0;
+      B('sunrev', '10:00–13:00', mock ? 'Mock interview + revision' : 'Striver weekly revision', (mock ? 'One 45-min DSA mock + one 45-min system design mock (peer / Pramp / interviewing.io). ' : '') + 'Re-solve every starred Striver problem from this week from memory, then clear missed blocks.', {items: sunItems});
+      B('virt', '14:00–15:40', 'Codeforces virtual round', 'An unseen Div 2 round under contest conditions, or the contest you had to skip this week. Upsolve one problem past your score.');
+      B('review', '16:00–17:00', 'Weekly review', 'Log ratings, note what slipped, set next week’s three targets, skim next week’s Striver list.');
+      const arc = evening.find(c => c.site !== 'LeetCode');
+      B('sun17', arc ? span(arc) : '17:30–19:30', arc ? 'LIVE: ' + arc.site + ' — ' + arc.name : 'Recovery', arc ? 'Contest slot. Rest after it.' : 'Walk outside, stretch, call home. Recovery is part of the plan.', {contest: arc});
+      B('eve', (arc && (arc.start + arc.dur) * 1000 > d.getTime() + 20 * 36e5 ? hm((arc.start + arc.dur) * 1000) : '20:00') + '–22:30', 'Projects + backlog', 'Push the current project forward, or finish any block you missed this week.');
+    } else {
+      day.rhythm = 'Wake 05:30 · gym 06:00–08:00 · desk by 09:00 · lunch + 20-min nap 13:30–14:30 · lights out 23:15';
+      B('gym', '06:00–08:00', 'Gym', GYM[dow - 1] + '. Then shower, protein breakfast, at your desk by 09:00.');
+      B('intern', 'Any 1 h', 'Internship', 'One hour whenever your meetings land, taken out of whichever block it hits. Not blocked on purpose.', {float: true});
+      const items = STR_BY_DATE[ds] || [];
+      B('dsa', '09:00–12:00', items.length ? 'DSA — Striver A2Z' : 'DSA — interview sets', items.length ? 'Today’s Striver list. No AI, no hints for the first 25 minutes per problem; star anything you needed help with.' : 'LeetCode company-tagged (Google · Meta · Amazon · Microsoft · Rubrik): 3 mediums + 1 hard, timed at 20 / 40 min.', {items});
+      B('dsa2', '12:15–13:30', 'DSA — practice + revision', items.length ? 'Finish whatever is left of the morning list, then the LeetCode daily, then re-solve 2 starred problems from earlier days.' : 'Re-solve 4 starred Striver problems from memory + LeetCode daily + one hard from your weakest topic.');
+      B('cp', '14:30–17:00', 'Competitive programming', cpText(ds) + '. Aim for 4–5 problems; upsolve the one you couldn’t.', {cp: true});
+      const live = night.find(c => c.site === 'Codeforces') || night[0];
+      const bt = BROT[dow];
+      if (evening.length) {
+        const e = evening[0];
+        B('b', span(e), 'LIVE: ' + e.site + ' — ' + e.name, 'Contest slot. Today’s ' + TRK[bt][0] + ' item waits for the next ' + TRK[bt][0] + ' day.', {contest: e});
+      } else {
+        const bl = pick(bt);
+        B('b', '17:30–' + (live && hour(live) < 19.5 ? hm(live.start * 1000) : '19:30'), TRK[bt][0], bl, {trk: bt, label: bl});
+      }
+      if (live) {
+        B('c', span(live), 'LIVE: ' + [live, ...night.filter(c => c !== live)].map(c => c.site + ' — ' + c.name).join(' + '), night.length > 1 ? 'Two contests tonight: do ' + live.site + ' live, the other as a virtual on Sunday.' : 'Contest night. The AI block moves to the next free night.', {contest: live});
+        B('rev', 'After · 30 min', 'Upsolve + log', 'Upsolve tonight’s contest (at least one problem past your score). Log the rating change.' + (late ? ' Send 3 applications or referral asks.' : ''));
+      } else {
+        const al = pick('ai');
+        B('c', '20:00–22:30', TRK.ai[0], al, {trk: 'ai', label: al});
+        B('rev', '22:30–23:00', 'Revision', 'Re-solve 2 starred problems · Anki 15 min · write tomorrow’s top 3.' + (late ? ' Send 3 applications or referral asks.' : ''));
+      }
+      const odd = today.filter(c => !night.includes(c) && !evening.includes(c) && hour(c) >= 8 && hour(c) < 17);
+      if (odd.length) day.note = odd.map(c => `${c.site} ${c.name} at ${hm(c.start * 1000)}`).join(' · ') + ' — clashes with a block; do it live and shift that block, or virtual on Sunday.';
+    }
+    DAYS.push(day); BYDATE[ds] = day;
+  }
+}
+function prepStriver() {
+  STR_BY_DATE = {};
+  for (const it of STR.items) (STR_BY_DATE[it.pd] = STR_BY_DATE[it.pd] || []).push(it.n);
+  LAST_STR = STR.items.reduce((m, it) => it.pd > m ? it.pd : m, '');
+}
+const ITEM = n => STR.items[n - 1];
+const sDone = n => !!(S.striver[n] && S.striver[n].d);
+const sStar = n => !!(S.striver[n] && S.striver[n].s);
+function dayDone(ds) { const d = S.days[ds]; return d && d.t ? d.t : {}; }
+function dayPct(day) { const t = dayDone(day.ds); const n = day.blocks.length; return n ? Math.round(100 * day.blocks.filter(b => t[b.key]).length / n) : 0; }
+
+/* ---------- views ---------- */
+function todayStr() { return ymd(new Date()); }
+function activeDate() {
+  if (selDate) return selDate;
+  const t = todayStr(); return t < ymd(START) ? ymd(START) : t > ymd(END) ? ymd(END) : t;
+}
+function linkFor(it) {
+  const u = safe(it.u);
+  if (!u) return `<a href="${esc(safe(it.tuf))}" target="_blank" rel="noopener">${esc(it.l)}</a><span class="tag TUF">Striver</span>`;
+  return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(it.l)}</a><span class="tag ${it.pf === 'LC' ? 'LC' : 'GFG'}">${it.pf === 'LC' ? 'LeetCode' : 'GFG'}${it.pr ? ' Premium' : ''}</span>${it.m === 'close' ? '<span class="tag close">similar</span>' : ''}`;
+}
+function itemLine(n) {
+  const it = ITEM(n); const kind = it.k === 'l' ? 'Theory' : it.k === 'c' ? 'Topic contest' : '';
+  const main = it.k === 'p' ? linkFor(it) : `<a href="${esc(safe(it.tuf))}" target="_blank" rel="noopener">${esc(it.l)}</a><span class="tag TUF">${kind}</span>`;
+  return `<li><button class="mini" data-act="sdone" data-n="${n}" aria-pressed="${sDone(n)}" aria-label="Done: ${esc(it.l)}">${sDone(n) ? '✓' : ''}</button><span>${main} <small class="note">${esc(STR.steps[it.s])}</small></span></li>`;
+}
+function renderToday() {
+  const ds = activeDate(), day = BYDATE[ds]; const d = pd(ds);
+  const t = dayDone(ds); const pct = dayPct(day);
+  const idx = DAYS.indexOf(day) + 1;
+  const behind = STR.items.filter(it => it.pd < ds && !sDone(it.n)).length;
+  const preStart = todayStr() < ymd(START) && !selDate;
+  const blocks = day.blocks.map(b => {
+    const on = !!t[b.key]; const live = b.contest && !b.trk;
+    let body = `<p>${esc(b.body)}</p>`;
+    if (b.contest && safe(b.contest.url)) body += `<p><a href="${esc(safe(b.contest.url))}" target="_blank" rel="noopener">Open contest page</a> · starts ${esc(fmtT(b.contest.start * 1000))}${b.contest.exp ? ' · ' + esc(b.contest.exp) : ''}</p>`;
+    if (b.items && b.items.length) body += `<ul class="items">${b.items.map(itemLine).join('')}</ul>`;
+    if (b.cp) { const band = currentBand(ds); if (band) body += `<div class="row" style="margin-top:8px"><span class="note">CP-31 ${band}: ${S.cp.bands[band] || 0}/31 solved</span><button class="pill" data-act="band" data-b="${band}" data-v="1">+1 solved</button></div>`; }
+    return `<div class="blk${on ? ' done' : ''}${live ? ' live' : ''}"><div class="t">${esc(b.time)}</div><div><h3>${esc(b.title)}</h3>${body}</div><button class="chk" data-act="tick" data-k="${b.key}" data-d="${ds}" aria-pressed="${on}" aria-label="Mark ${esc(b.title)} done">${on ? '✓' : ''}</button></div>`;
+  }).join('');
+  const note = (S.days[ds] && S.days[ds].note) || '';
+  return `<div class="grid"><div>
+    ${preStart ? `<p class="phase"><b>The grind starts Monday 14 December.</b><br><span class="note">Here is day 1, so you can see what it looks like.</span></p>` : ''}
+    <div class="daybar"><h2>${esc(d.toLocaleDateString(undefined, {weekday:'long', day:'numeric', month:'long'}))}</h2>
+      <button data-act="day" data-v="-1" aria-label="Previous day">‹</button><input type="date" id="pick" value="${ds}" min="${ymd(START)}" max="${ymd(END)}" aria-label="Pick a date"><button data-act="day" data-v="1" aria-label="Next day">›</button><button data-act="day" data-v="0">Today</button></div>
+    <div class="phase"><b>${esc(day.phase[2])}</b> · day ${idx} of ${DAYS_TOTAL}<div>${esc(day.phase[3])}</div><div>Targets: ${esc(day.phase[4])}</div></div>
+    <div class="row" style="justify-content:space-between"><span>${pct}% of today done</span>${behind ? `<a href="#striver" data-act="late">${behind} Striver items overdue</a>` : '<span class="note">Striver: on schedule</span>'}</div>
+    <div class="meter" style="margin-top:6px"><i style="width:${pct}%"></i></div>
+    ${day.rhythm ? `<p class="note" style="margin-top:8px">${esc(day.rhythm)}</p>` : ''}
+    ${day.note ? `<p class="warn">${esc(day.note)}</p>` : ''}
+    <div class="blocks">${blocks}</div>
+    <div class="card" style="margin-top:14px"><h3 style="font-size:18px;margin-bottom:8px">Notes for this day</h3><textarea id="note" data-d="${ds}" placeholder="What went well, what slipped, mistakes to remember">${esc(note)}</textarea></div>
+  </div>${sidePanel(ds)}</div>`;
+}
+function currentBand(ds) {
+  const b = PLAN.cp_bands.find(x => ds >= x[0] && ds <= x[1]); if (!b) return null;
+  const m = b[2].match(/CP-31: (\d+)(?: → (\d+))?/) || b[2].match(/CP-31: (\d+)/); if (!m) return null;
+  const lo = +m[1], hi = +(m[2] || m[1]);
+  for (let r = lo; r <= hi; r += 100) if ((S.cp.bands[r] || 0) < 31) return r;
+  return hi;
+}
+function sidePanel(ds) {
+  const now = Date.now() / 1000;
+  const up = CONTESTS.filter(c => c.start + c.dur > now).slice(0, 6);
+  const sd = STR.items.filter(it => sDone(it.n)).length;
+  const last = [...S.ratings].sort((a, b) => (a.d || '').localeCompare(b.d || '')).pop() || {};
+  const left = Math.max(0, Math.ceil((END - new Date()) / 864e5));
+  return `<aside class="side">
+    <div class="card"><h3>Coming up</h3><div class="clist">${up.map(contestRow).join('') || '<p class="note">No contests loaded.</p>'}</div><p class="note" style="margin-top:8px"><a href="#contests">All contests</a></p></div>
+    <div class="card kpis">
+      <div class="kpi"><small>Striver done</small><span class="big">${sd}</span><small>of ${STR.items.length}</small></div>
+      <div class="kpi"><small>Days left</small><span class="big">${left}</span><small>to Aug 1</small></div>
+      <div class="kpi"><small>Codeforces</small><span class="big">${esc(last.cf ?? '—')}</span><small>goal 2400</small></div>
+      <div class="kpi"><small>LeetCode</small><span class="big">${esc(last.lc ?? '—')}</span><small>goal Guardian</small></div>
+    </div></aside>`;
+}
+function contestRow(c) {
+  const st = c.start * 1000, k = cKey(c), log = S.clog[k];
+  return `<div class="cx"><i class="dot ${SITE[c.site] || ''}"></i><div><a href="${esc(safe(c.url) || '#contests')}" target="_blank" rel="noopener">${esc(c.name)}</a><small>${esc(c.site)} · ${esc(fmtD(new Date(st)))} ${esc(fmtT(st))} · ${Math.round(c.dur / 60)} min${c.exp ? ' · ' + esc(c.exp) : ''}${log ? ' · ' + (log.s === 'done' ? 'done ✓' : 'skipped') : ''}</small></div><span class="cd" data-cd="${st}" data-end="${st + c.dur * 1000}"></span></div>`;
+}
+function renderContests() {
+  const now = Date.now() / 1000;
+  const list = CONTESTS.filter(c => c.start + c.dur > now - 86400 * 2 && c.start < now + 86400 * 35);
+  const groups = {}; list.forEach(c => { const k = ymd(new Date(c.start * 1000)); (groups[k] = groups[k] || []).push(c); });
+  const refreshed = S.meta && S.meta.refreshed ? new Date(S.meta.refreshed).toLocaleString() : 'not yet';
+  const rows = Object.entries(groups).map(([k, cs]) => `<h3 class="month" style="font-size:18px">${esc(fmtD(pd(k)))}</h3><div class="card clist">${cs.map(c => {
+    const key = cKey(c), log = S.clog[key];
+    const h = new Date(c.start * 1000).getHours() + new Date(c.start * 1000).getMinutes() / 60;
+    const clash = new Date(c.start * 1000).getDay() !== 0 && h >= 5.5 && h < 8.5 ? '<span class="warn"> · clashes with gym</span>' : '';
+    return `<div class="cx"><i class="dot ${SITE[c.site] || ''}"></i><div><a href="${esc(safe(c.url) || '#')}" target="_blank" rel="noopener">${esc(c.name)}</a><small>${esc(c.site)} · ${esc(fmtT(c.start * 1000))}–${esc(fmtT((c.start + c.dur) * 1000))}${c.exp ? ' · ' + esc(c.exp) : ' · confirmed'}${clash}</small>
+      <div class="row" style="margin-top:6px"><button class="pill" data-act="clog" data-k="${key}" data-v="done" aria-pressed="${log && log.s === 'done'}">Done</button><button class="pill" data-act="clog" data-k="${key}" data-v="skip" aria-pressed="${log && log.s === 'skip'}">Skipped</button></div></div><span class="cd" data-cd="${c.start * 1000}" data-end="${(c.start + c.dur) * 1000}"></span></div>`; }).join('')}</div>`).join('');
+  const doneN = Object.values(S.clog).filter(x => x.s === 'done').length;
+  return `<h2 style="font-size:32px">Contests</h2>
+    <p>Times are in your local time. <b>${doneN}</b> contests done so far. Codeforces list last refreshed: ${esc(refreshed)}.</p>
+    <p class="note">Confirmed = pulled from the platform. LeetCode, CodeChef Starters and AtCoder ABC repeat on fixed weekly slots and are filled in ahead; Codeforces announces rounds 1–2 weeks out, so ask Claude to “refresh contests” to pull new ones. Cross-check on <a href="https://codeforces.com/contests" target="_blank" rel="noopener">Codeforces</a> and <a href="https://clist.by" target="_blank" rel="noopener">clist.by</a>.</p>
+    ${rows}`;
+}
+function renderStriver() {
+  const today = todayStr();
+  const done = STR.items.filter(it => sDone(it.n)).length;
+  const prac = STR.items.filter(it => it.k === 'p');
+  const lc = prac.filter(it => it.pf === 'LC').length, gfg = prac.filter(it => it.pf === 'GFG').length;
+  const q = strQuery.toLowerCase();
+  const show = it => (strFilter === 'all' || (strFilter === 'todo' && !sDone(it.n)) || (strFilter === 'done' && sDone(it.n)) || (strFilter === 'star' && sStar(it.n)) || (strFilter === 'late' && it.pd < today && !sDone(it.n)) || (strFilter === 'theory' && it.k === 'l'))
+    && (!q || it.l.toLowerCase().includes(q) || (it.sub || '').toLowerCase().includes(q));
+  const steps = STR.steps.map((name, si) => {
+    const its = STR.items.filter(it => it.s === si); const vis = its.filter(show);
+    if (!vis.length) return '';
+    const dn = its.filter(it => sDone(it.n)).length, p = Math.round(100 * dn / its.length);
+    const open = openSteps.has(si) || !!q || strFilter !== 'all';
+    let sub = '', body = '';
+    if (open) for (const it of vis) {
+      if (it.sub !== sub) { sub = it.sub; body += `<div class="sub">${esc(sub)}</div>`; }
+      const lateC = it.pd < today && !sDone(it.n);
+      const kind = it.k === 'p' ? linkFor(it) : `<a href="${esc(safe(it.tuf))}" target="_blank" rel="noopener">${esc(it.l)}</a><span class="tag TUF">${it.k === 'l' ? 'Theory' : 'Topic contest'}</span>`;
+      const links = [it.k === 'p' ? `<a href="${esc(safe(it.tuf))}" target="_blank" rel="noopener">Striver page</a>` : '', safe(it.yt) ? `<a href="${esc(safe(it.yt))}" target="_blank" rel="noopener">Video</a>` : '', safe(it.alt) ? `<a href="${esc(safe(it.alt))}" target="_blank" rel="noopener">Striver's LC link (variant)</a>` : ''].filter(Boolean).join('');
+      body += `<div class="q${lateC ? ' late' : ''}"><button class="mini" data-act="sdone" data-n="${it.n}" aria-pressed="${sDone(it.n)}" aria-label="Done">${sDone(it.n) ? '✓' : ''}</button><button class="mini star" data-act="sstar" data-n="${it.n}" aria-pressed="${sStar(it.n)}" aria-label="Star for revision">★</button>
+        <div><div>${it.n}. ${kind}</div><div class="meta">${esc(it.df || '')}${it.df ? ' · ' : ''}planned <b>${esc(fmtD(pd(it.pd)))}</b>${it.nt && it.k === 'p' ? ' · ' + esc(it.nt) : ''}</div></div><div class="links">${links}</div></div>`;
+    }
+    return `<details class="step" data-s="${si}" ${open ? 'open' : ''}><summary><div><b>${esc(name)}</b><br><small>${dn}/${its.length} done</small></div><div class="meter"><i style="width:${p}%"></i></div></summary>${body}</details>`;
+  }).join('');
+  const F = [['all','All'],['todo','To do'],['late','Overdue'],['star','Starred'],['done','Done'],['theory','Theory']];
+  return `<h2 style="font-size:32px">Striver A2Z — all ${STR.items.length} items</h2>
+    <p><b>${done}</b> done · ${prac.length} problems (${lc} on LeetCode, ${gfg} on GeeksforGeeks) · ${STR.items.filter(i => i.k === 'l').length} theory lessons · ${STR.items.filter(i => i.k === 'c').length} topic contests. Every link was matched by reading both problem statements; “similar” marks the few with no exact copy, and the Striver page is always one click away.</p>
+    <div class="meter" style="margin:8px 0 14px"><i style="width:${Math.round(100 * done / STR.items.length)}%"></i></div>
+    <div class="row" style="margin-bottom:12px">${F.map(([k, l]) => `<button class="pill" data-act="sfilter" data-v="${k}" aria-pressed="${strFilter === k}">${l}</button>`).join('')}<input id="sq" type="search" placeholder="Search problems" value="${esc(strQuery)}" aria-label="Search problems" style="flex:1 1 200px"></div>
+    ${steps || '<p>Nothing matches.</p>'}`;
+}
+function renderCP() {
+  const bands = []; for (let r = 800; r <= 1900; r += 100) bands.push(r);
+  const tot = bands.reduce((s, r) => s + (S.cp.bands[r] || 0), 0);
+  const rs = [...S.ratings].sort((a, b) => (a.d || '').localeCompare(b.d || ''));
+  const MS = [['Codeforces','cf',[[1200,'Pupil'],[1400,'Specialist'],[1600,'Expert'],[1900,'Candidate Master'],[2100,'Master'],[2400,'Grandmaster']]],
+    ['CodeChef','cc',[[1600,'3★'],[1800,'4★'],[2000,'5★'],[2200,'6★'],[2500,'7★']]],['LeetCode','lc',[[1850,'Knight (≈ top 25%)'],[2200,'Guardian (≈ top 5%)']]]];
+  const lastOf = k => { for (let i = rs.length - 1; i >= 0; i--) if (rs[i][k] != null && rs[i][k] !== '') return +rs[i][k]; return null; };
+  return `<h2 style="font-size:32px">Competitive programming</h2>
+    <p>The ladder: TLE Eliminators CP-31 band by band (Dec–Apr), then Codeforces 2000–2500 with the advanced topics below (May–Jul). Every contest on the Contests tab is part of the plan.</p>
+    <div class="card" style="margin:14px 0"><h3 style="font-size:20px;margin-bottom:6px">CP-31 sheet — ${tot}/372</h3><p class="note">Open the sheet on <a href="https://www.tle-eliminators.com/cp-sheet" target="_blank" rel="noopener">TLE Eliminators</a>; tap +1 as you solve.</p>
+      <div class="bands">${bands.map(r => { const v = S.cp.bands[r] || 0; return `<div class="band"><b>${r}</b><div class="meter" style="margin-top:6px"><i style="width:${Math.round(100 * v / 31)}%"></i></div><div class="note">${v}/31</div><div class="row"><button class="pill" data-act="band" data-b="${r}" data-v="-1" aria-label="Minus one">−</button><button class="pill" data-act="band" data-b="${r}" data-v="1">+1</button></div></div>`; }).join('')}</div></div>
+    <div class="card" style="margin:14px 0"><h3 style="font-size:20px;margin-bottom:10px">Rating log</h3>
+      <form id="rform" class="row"><input type="date" name="d" value="${todayStr()}" aria-label="Date"><input name="cf" inputmode="numeric" placeholder="Codeforces" aria-label="Codeforces rating" style="width:140px"><input name="cc" inputmode="numeric" placeholder="CodeChef" aria-label="CodeChef rating" style="width:130px"><input name="lc" inputmode="numeric" placeholder="LeetCode" aria-label="LeetCode rating" style="width:130px"><input name="ac" inputmode="numeric" placeholder="AtCoder" aria-label="AtCoder rating" style="width:120px"><button>Save ratings</button></form>
+      <svg class="chart" id="chart" role="img" aria-label="Rating history"></svg>
+      <div class="scroll"><table class="stack"><thead><tr><th>Platform</th><th>Now</th><th>Milestones</th></tr></thead><tbody>${MS.map(([n, k, ms]) => { const v = lastOf(k); return `<tr><td>${n}</td><td>${v ?? '—'}</td><td>${ms.map(([r, l]) => `<span class="tag" style="${v != null && v >= r ? 'background:var(--ok);color:var(--card);border-color:var(--ok)' : ''}">${l} ${r}</span>`).join(' ')}</td></tr>`; }).join('')}</tbody></table></div>
+      ${rs.length ? `<details style="margin-top:10px"><summary>All entries (${rs.length})</summary><div class="scroll"><table><thead><tr><th>Date</th><th>CF</th><th>CC</th><th>LC</th><th>AC</th><th></th></tr></thead><tbody>${rs.map(r => `<tr><td>${esc(r.d)}</td><td>${esc(r.cf ?? '')}</td><td>${esc(r.cc ?? '')}</td><td>${esc(r.lc ?? '')}</td><td>${esc(r.ac ?? '')}</td><td><button class="pill" data-act="rdel" data-id="${esc(r.id)}">Delete</button></td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    </div>
+    <div class="card"><h3 style="font-size:20px;margin-bottom:10px">Advanced topics for May–July (one a week)</h3><div class="trk">${PLAN.cp_topics.map((t, i) => { const on = !!(S.cp.topics || {})[i]; return `<div><button class="mini" data-act="topic" data-i="${i}" aria-pressed="${on}" aria-label="Done">${on ? '✓' : ''}</button><span>${esc(t)}</span><small></small></div>`; }).join('')}</div></div>`;
+}
+function drawChart() {
+  const svg = $('#chart'); if (!svg) return;
+  const rs = [...S.ratings].filter(r => r.d).sort((a, b) => a.d.localeCompare(b.d));
+  const W = svg.clientWidth || 600, H = 260, P = 36;
+  const ser = [['cf','#1f8acb','Codeforces'],['cc','#7b5a42','CodeChef'],['lc','#ffa116','LeetCode'],['ac','#888','AtCoder']];
+  const pts = ser.map(([k]) => rs.filter(r => r[k] !== '' && r[k] != null && !isNaN(+r[k])).map(r => [pd(r.d).getTime(), +r[k]]));
+  const all = pts.flat(); if (!all.length) { svg.innerHTML = `<text x="${P}" y="${H / 2}" fill="currentColor" font-size="14">Log your first ratings to see the climb.</text>`; return; }
+  const x0 = START.getTime(), x1 = END.getTime(), ys = all.map(p => p[1]); const y0 = Math.min(800, ...ys) - 50, y1 = Math.max(2400, ...ys) + 50;
+  const X = t => P + (W - 2 * P) * (t - x0) / (x1 - x0), Y = v => H - P + (-(H - 2 * P)) * (v - y0) / (y1 - y0);
+  let g = [1200, 1600, 1900, 2400].map(v => `<line x1="${P}" x2="${W - P}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".15"/><text x="4" y="${Y(v) + 4}" font-size="12" fill="currentColor" opacity=".7">${v}</text>`).join('');
+  ser.forEach(([k, col, name], i) => { const p = pts[i]; if (!p.length) return; g += `<polyline fill="none" stroke="${col}" stroke-width="3" points="${p.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}"/>`; const l = p[p.length - 1]; g += `<circle cx="${X(l[0])}" cy="${Y(l[1])}" r="5" fill="${col}"/><text x="${Math.min(X(l[0]) + 8, W - 90)}" y="${Y(l[1]) - 8}" font-size="12" fill="currentColor">${name} ${l[1]}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
+}
+function renderTracks() {
+  const doneLabels = new Set(); for (const d of Object.values(S.days)) for (const v of Object.values((d && d.done) || {})) doneLabels.add(v);
+  const plannedDate = {}; for (const day of DAYS) for (const b of day.blocks) if (b.trk && !plannedDate[b.trk + b.label]) plannedDate[b.trk + b.label] = day.ds;
+  const keys = ['sd','dev','cs','devops','ai'];
+  const L = PLAN[trkSel]; const dn = L.filter(x => doneLabels.has(x)).length;
+  return `<h2 style="font-size:32px">Study tracks</h2>
+    <p>Afternoons rotate system design (Mon, Fri), development (Tue, Sat), CS fundamentals (Wed) and DevOps (Thu). AI/ML/GenAI/MLOps runs on every evening without a contest. Ticking a block on the Today page marks its topic done here.</p>
+    <div class="row" style="margin:12px 0">${keys.map(k => `<button class="pill" data-act="trk" data-v="${k}" aria-pressed="${trkSel === k}">${TRK[k][0]}</button>`).join('')}</div>
+    <div class="card"><h3 style="font-size:20px">${TRK[trkSel][0]} — ${dn}/${L.length}</h3><div class="meter" style="margin:8px 0 12px"><i style="width:${Math.round(100 * dn / L.length)}%"></i></div>
+    <div class="trk">${L.map((x, i) => `<div><span class="${doneLabels.has(x) ? 'ok' : 'note'}">${doneLabels.has(x) ? '✓' : i + 1}</span><span>${esc(x)}</span><small>${plannedDate[trkSel + x] ? esc(fmtD(pd(plannedDate[trkSel + x]))) : 'after Jul 31'}</small></div>`).join('')}</div></div>`;
+}
+function renderCalendar() {
+  const t = todayStr(); let html = '', m = -1;
+  for (const day of DAYS) {
+    const d = pd(day.ds);
+    if (d.getMonth() !== m) {
+      if (m !== -1) html += '</div>';
+      m = d.getMonth(); html += `<div class="month">${esc(d.toLocaleDateString(undefined, {month:'long', year:'numeric'}))}</div><div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<div class="h">${x}</div>`).join('')}`;
+      const lead = (d.getDay() + 6) % 7; for (let i = 0; i < lead; i++) html += '<div class="cday off"></div>';
+    }
+    const p = dayPct(day);
+    html += `<button class="cday${day.ds === t ? ' today' : ''}" data-act="goto" data-d="${day.ds}" aria-label="${esc(fmtD(d))}, ${p}% done"><span>${d.getDate()}</span><span class="dots">${day.contests.slice(0, 4).map(c => `<i class="${SITE[c.site] || ''}"></i>`).join('')}</span><span class="bar"><i style="width:${p}%"></i></span></button>`;
+  }
+  return `<h2 style="font-size:32px">All ${DAYS_TOTAL} days</h2><p>Green bars show how much of each day you ticked off; dots are contests (blue Codeforces, brown CodeChef, orange LeetCode, black AtCoder). Tap a day to open it.</p>${html}</div>
+    <div class="card" style="margin-top:20px"><h3 style="font-size:20px;margin-bottom:8px">Phases</h3><div class="scroll"><table class="stack"><thead><tr><th>Dates</th><th>Phase</th><th>Focus</th><th>Targets</th></tr></thead><tbody>${PLAN.phases.map(p => `<tr><td>${esc(fmtD(pd(p[0])))} – ${esc(fmtD(pd(p[1])))}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td><td>${esc(p[4])}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function renderResources() {
+  const g = {}; PLAN.resources.forEach(r => (g[r[0]] = g[r[0]] || []).push(r));
+  return `<h2 style="font-size:32px">Resources</h2><p>One main resource per subject — finish it before adding another.</p>` + Object.entries(g).map(([k, rs]) => `<div class="card res" style="margin-top:12px"><h3 style="font-size:20px;margin-bottom:6px">${esc(k)}</h3><div class="scroll"><table class="stack"><thead><tr><th>Resource</th><th>Use it for</th></tr></thead><tbody>${rs.map(r => `<tr><td>${safe(r[2]) ? `<a href="${esc(r[2])}" target="_blank" rel="noopener">${esc(r[1])}</a>` : `${esc(r[1])} <small>(${esc(r[2])})</small>`}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+}
+
+function render() {
+  if (!PLAN || !STR) return;
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + view));
+  const v = {today: renderToday, contests: renderContests, striver: renderStriver, cp: renderCP, tracks: renderTracks, calendar: renderCalendar, resources: renderResources}[view] || renderToday;
+  $('#view').innerHTML = v();
+  if (view === 'cp') drawChart();
+  const day = BYDATE[activeDate()];
+  $('#sub').textContent = `${day ? day.phase[2] : ''} · ${STR.items.filter(it => sDone(it.n)).length}/${STR.items.length} Striver done · gym 06:00–08:00 · grind from 09:00 · internship 1 h floating`;
+  tick();
+}
+function rerender() { const a = document.activeElement; if (a && (a.id === 'note' || a.id === 'sq' || (a.form && a.form.id === 'rform'))) return; render(); }
+
+/* ---------- countdowns ---------- */
+function cdText(ms, end) {
+  const now = Date.now(); if (now >= ms && now < end) return 'LIVE now'; if (now >= end) return 'ended';
+  let s = Math.floor((ms - now) / 1000); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; const m = Math.floor(s / 60);
+  return d ? `${d}d ${h}h ${m}m` : `${h}h ${pad(m)}m ${pad(s % 60)}s`;
+}
+function tick() {
+  document.querySelectorAll('[data-cd]').forEach(el => { el.textContent = cdText(+el.dataset.cd, +el.dataset.end); });
+  const now = Date.now() / 1000, n = CONTESTS.find(c => c.start + c.dur > now);
+  if (n) { $('#nextcd').textContent = cdText(n.start * 1000, (n.start + n.dur) * 1000); $('#nextname').textContent = `${n.site} — ${n.name} · ${fmtD(new Date(n.start * 1000))} ${fmtT(n.start * 1000)}`; $('#next').href = safe(n.url) || '#contests'; }
+}
+setInterval(tick, 1000);
+
+/* ---------- actions ---------- */
+function setDay(ds, key, on, label) {
+  const cur = S.days[ds] || {}; const t = {...(cur.t || {})}; const done = {...(cur.done || {})};
+  if (on) { t[key] = 1; if (label) done[key] = label; } else { delete t[key]; delete done[key]; }
+  S.days[ds] = {...cur, t, done}; put('days/' + ds, S.days[ds]);
+}
+function setStr(n, patch) {
+  const cur = {...(S.striver[n] || {}), ...patch};
+  if (patch.d) cur.t = todayStr();
+  if (!cur.d && !cur.s) { delete S.striver[n]; del('striver/' + n); } else { S.striver[n] = cur; put('striver/' + n, cur); }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'tick') { const day = BYDATE[el.dataset.d]; const b = day.blocks.find(x => x.key === el.dataset.k); const on = el.getAttribute('aria-pressed') !== 'true'; setDay(el.dataset.d, el.dataset.k, on, b && b.label); render(); }
+  else if (a === 'sdone') { setStr(el.dataset.n, {d: sDone(el.dataset.n) ? 0 : 1}); render(); }
+  else if (a === 'sstar') { setStr(el.dataset.n, {s: sStar(el.dataset.n) ? 0 : 1}); render(); }
+  else if (a === 'sfilter') { strFilter = el.dataset.v; render(); }
+  else if (a === 'late') { strFilter = 'late'; }
+  else if (a === 'day') { const v = +el.dataset.v; if (!v) selDate = null; else { const nd = ymd(addD(pd(activeDate()), v)); if (nd >= ymd(START) && nd <= ymd(END)) selDate = nd; } render(); }
+  else if (a === 'goto') { selDate = el.dataset.d; location.hash = 'today'; }
+  else if (a === 'band') { const b = el.dataset.b; const bands = {...S.cp.bands}; bands[b] = Math.max(0, Math.min(31, (bands[b] || 0) + +el.dataset.v)); S.cp = {...S.cp, bands}; put('cp/state', S.cp); render(); }
+  else if (a === 'topic') { const tp = {...(S.cp.topics || {})}; tp[el.dataset.i] ? delete tp[el.dataset.i] : tp[el.dataset.i] = 1; S.cp = {...S.cp, topics: tp}; put('cp/state', S.cp); render(); }
+  else if (a === 'clog') { const k = el.dataset.k; if (S.clog[k] && S.clog[k].s === el.dataset.v) { delete S.clog[k]; del('clog/' + k); } else { S.clog[k] = {s: el.dataset.v}; put('clog/' + k, S.clog[k]); } render(); }
+  else if (a === 'trk') { trkSel = el.dataset.v; render(); }
+  else if (a === 'rdel') { S.ratings = S.ratings.filter(r => r.id !== el.dataset.id); del('ratings/' + el.dataset.id); render(); }
+});
+document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('step')) { const s = +d.dataset.s; if (d.open && !openSteps.has(s)) { openSteps.add(s); render(); } else if (!d.open) openSteps.delete(s); } }, true);
+document.addEventListener('change', e => { if (e.target.id === 'pick' && e.target.value) { selDate = e.target.value; render(); } });
+let noteT = null, sqT = null;
+document.addEventListener('input', e => {
+  if (e.target.id === 'note') { const ds = e.target.dataset.d, v = e.target.value; clearTimeout(noteT); noteT = setTimeout(() => { S.days[ds] = {...(S.days[ds] || {}), note: v}; put('days/' + ds, S.days[ds]); }, 800); }
+  if (e.target.id === 'sq') { clearTimeout(sqT); sqT = setTimeout(() => { strQuery = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#sq'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 250); }
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'rform') return; e.preventDefault();
+  const f = new FormData(e.target); const r = {d: f.get('d') || todayStr()};
+  for (const k of ['cf','cc','lc','ac']) { const v = String(f.get(k) || '').trim(); if (v && !isNaN(+v)) r[k] = +v; }
+  if (Object.keys(r).length < 2) return;
+  const id = r.d + '-' + Math.random().toString(36).slice(2, 7); S.ratings = [...S.ratings, {id, ...r}]; put('ratings/' + id, r); e.target.reset(); render();
+});
+function route() { const h = location.hash.slice(1); view = ['today','contests','striver','cp','tracks','calendar','resources'].includes(h) ? h : 'today'; render(); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', route);
+let rT = null; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(drawChart, 200); });
+
+/* ---------- boot ---------- */
+async function loadJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
+Promise.all([loadJSON('plan.json'), loadJSON('striver.json')]).then(([p, s]) => {
+  PLAN = p; STR = s; prepStriver(); buildPlan(); route();
+}).catch(e => { $('#view').textContent = 'Could not load the plan data (' + e.message + '). Reload the page.'; });
+connect();
+}
+</script>
+</body>
+</html>
