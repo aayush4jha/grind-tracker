@@ -1,6 +1,6 @@
 # Grind Tracker
 
-A day-by-day tracker for SDE interview prep from 14 Dec 2026 to 31 Jul 2027. It covers DSA, competitive programming, system design, development, DevOps and AI/ML.
+A day-by-day tracker for SDE interview prep from 15 Dec 2026 to 31 Jul 2027. It covers DSA, competitive programming, system design, development, DevOps and AI/ML.
 
 ## Views
 

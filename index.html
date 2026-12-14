@@ -107,7 +107,7 @@ pre,.scroll{overflow-x:auto}
 <body>
 <header><div class="wrap">
   <div class="top">
-    <div><h1>Level up: Dec 14 → Jul 31</h1><div class="sub" id="sub">Loading your plan…</div></div>
+    <div><h1>Level up: Dec 15 → Jul 31</h1><div class="sub" id="sub">Loading your plan…</div></div>
     <a class="next" id="next" href="#contests"><span>Next contest</span><b id="nextcd">—</b><span id="nextname">Loading contests…</span></a>
   </div>
   <nav id="nav">
@@ -124,7 +124,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const START = new Date(2026, 11, 14), END = new Date(2027, 6, 31);
+const START = new Date(2026, 11, 15), END = new Date(2027, 6, 31);
 const DAYS_TOTAL = Math.round((END - START) / 864e5) + 1;
 const fmtD = d => d.toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'});
 const fmtT = ms => new Date(ms).toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});
@@ -309,7 +309,7 @@ function renderToday() {
   }).join('');
   const note = (S.days[ds] && S.days[ds].note) || '';
   return `<div class="grid"><div>
-    ${preStart ? `<p class="phase"><b>The grind starts Monday 14 December.</b><br><span class="note">Here is day 1, so you can see what it looks like.</span></p>` : ''}
+    ${preStart ? `<p class="phase"><b>The grind starts Tuesday 15 December.</b><br><span class="note">Here is day 1, so you can see what it looks like.</span></p>` : ''}
     <div class="daybar"><h2>${esc(d.toLocaleDateString(undefined, {weekday:'long', day:'numeric', month:'long'}))}</h2>
       <button data-act="day" data-v="-1" aria-label="Previous day">‹</button><input type="date" id="pick" value="${ds}" min="${ymd(START)}" max="${ymd(END)}" aria-label="Pick a date"><button data-act="day" data-v="1" aria-label="Next day">›</button><button data-act="day" data-v="0">Today</button></div>
     <div class="phase"><b>${esc(day.phase[2])}</b> · day ${idx} of ${DAYS_TOTAL}<div>${esc(day.phase[3])}</div><div>Targets: ${esc(day.phase[4])}</div></div>
