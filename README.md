@@ -24,7 +24,31 @@ A personal tracker with two sections: **DSA** (Striver A2Z, then system design a
   - Targets come from your maintenance calories, your goal and your body weight.
   - You can add custom foods. In the hosted version, Claude can estimate anything that isn't on the list.
 - **Progress:** a body-weight trend line (7-day average), estimated 1-rep-max trends and weekly sets per muscle.
-- **Program:** the split, with working weights you can edit and the progression rules.
+- **Program:** everything about the split is editable.
+  - Rename, add or remove sessions, and choose their weekdays.
+  - Add, remove or reorder exercises, and change sets, rep ranges, rest and working weight.
+  - Create your own exercises.
+  - Reset to the original program at any time; your logs stay.
+
+## Calendar
+
+The date button in the header opens a month calendar. Dots mark the days with problems solved (blue), a workout logged (red) and food logged (amber).
+
+Pick a day to see your performance on it: problems solved against your target, sets and volume lifted, calories and protein against target, and body weight. The Today, Workout, Nutrition and Progress pages all switch to that date, so you can also fix anything you forgot to log:
+
+- tick a problem you solved that day;
+- log sets or meals;
+- save a weigh-in.
+
+## Settings
+
+The sliders icon in the header opens Settings:
+
+- DSA start date, daily target and whether Sunday is a revision day;
+- gym time;
+- calorie goal, maintenance calories and protein per kg.
+
+Settings also has **Copy backup** and **Restore from a backup** for all your data.
 
 ## Run locally
 
@@ -33,13 +57,15 @@ python3 -m http.server 8765
 # open http://localhost:8765
 ```
 
-Progress is saved in the browser's localStorage. When the page is hosted as a Claude artifact, it syncs through the artifact database.
+Progress is saved in the browser's localStorage. When the page is hosted as a Claude artifact, it syncs through the artifact database, so it follows you across devices.
+
+Pages use plain hash routes: `#dsa`, `#dsa-sheet`, `#dsa-sd`, `#dsa-cs`, `#body`, `#body-food`, `#body-progress`, `#body-program` and `#setup`. Old `#dsa/sheet`-style links still work.
 
 ## Files
 
 - `index.html`: the whole app (HTML, CSS, JS).
 - `data/striver.json`: Striver A2Z items and their links.
-- `data/program.json`: exercises, sets, rep ranges, cues and the weekly split.
+- `data/program.json`: the default exercises, sets, rep ranges, cues and weekly split. Your edits are saved separately and never change this file.
 - `data/foods.json`: food values per 100 g, plus serving sizes.
 - `data/tracks.json`: system design and core CS topics, with resources.
 - `img/ex/`: exercise photos.
