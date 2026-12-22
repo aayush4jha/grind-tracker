@@ -9,7 +9,8 @@ A personal tracker with two sections: **DSA** (Striver A2Z, then system design a
   - The finish date updates as you go.
   - Sunday is for revising starred problems.
 - **Sheet:** all 511 items, grouped into 20 steps, with search and filters.
-  - Each item links to the exact LeetCode or GeeksforGeeks problem. Links were matched by problem statement, not just by name.
+  - Every practice problem links to a free problem on LeetCode, GeeksforGeeks or Code360. Links were matched by problem statement, not just by name.
+  - Where no platform has the exact problem, the nearest one is marked "close variant", with a line saying what differs. The page icon opens Striver's own version.
 - **System design** and **Core CS:** checklists for after the sheet is done.
 
 ## Body
@@ -57,7 +58,13 @@ python3 -m http.server 8765
 # open http://localhost:8765
 ```
 
-Progress is saved in the browser's localStorage. When the page is hosted as a Claude artifact, it syncs through the artifact database, so it follows you across devices.
+Opened from its claude.ai link while signed in, the page syncs through the artifact database, so the same data shows and can be edited on every device. Each change also goes into an outbox kept on the device. It stays there until the database confirms it, so changes made on a slow or dropped connection upload once the connection is back. The first time a device connects, anything it had saved only locally is uploaded.
+
+A dot in the header shows the sync state; tap it for details:
+
+- green: synced;
+- amber: connecting or uploading;
+- grey: this device only (for example a copy hosted outside claude.ai, which saves to the browser's localStorage).
 
 Pages use plain hash routes: `#dsa`, `#dsa-sheet`, `#dsa-sd`, `#dsa-cs`, `#body`, `#body-food`, `#body-progress`, `#body-program` and `#setup`. Old `#dsa/sheet`-style links still work.
 

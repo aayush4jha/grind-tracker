@@ -44,6 +44,12 @@ small,.mute{color:var(--mute)}
 .cal:hover{border-color:var(--mute)}
 .cal.on{border-color:var(--acc);color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent)}
 #setb{width:44px;color:var(--mute)}
+.sync{display:flex;align-items:center;gap:7px;min-height:44px;min-width:28px;justify-content:center;padding:0 6px;font-size:14px;color:var(--mute);white-space:nowrap;text-decoration:none;border-radius:10px}
+.sync:hover{background:var(--soft)}
+.sync i{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+.sync.ok i{background:var(--green)}.sync.wait i{background:var(--amber)}.sync.err i{background:var(--red)}
+.sync.off{color:var(--ink)}
+@media(max-width:760px){#synct{display:none}}
 #setb[aria-current]{color:var(--ink);background:var(--soft)}
 .calp{position:fixed;z-index:35;top:68px;right:max(5vw,16px);width:min(360px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 48px rgb(0 0 0/.18);padding:14px}
 .cgh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -124,6 +130,7 @@ input.err{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--r
 .it .tx a{font-weight:600;text-decoration:none}
 .it .tx a:hover{text-decoration:underline}
 .it .tx small{display:block;font-size:14px;margin-top:1px}
+.it .tx small.nt{font-size:13px;color:var(--mute);margin-top:2px}
 .it.done .tx a{color:var(--mute);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
 .df{font-weight:600}.df.E{color:var(--green)}.df.M{color:var(--amber)}.df.H{color:var(--red)}
 .ck{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -310,6 +317,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 40px;color:var(--mute
   <a class="brand" href="#dsa"><i></i><span>Grind</span></a>
   <nav class="sw" id="sw" aria-label="Section"><a href="#dsa" data-s="dsa">DSA</a><a href="#body" data-s="body">Body</a></nav>
   <div class="tr">
+    <a class="sync wait" id="sync" href="#setup" role="status"><i></i><span id="synct">Connecting…</span></a>
     <button class="cal" id="calb" type="button" data-act="cal" aria-haspopup="dialog" aria-expanded="false" aria-controls="calp" title="Look back at any date"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3.8" y="5.2" width="16.4" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 9.8h16.4M8.2 3.4v3.6M15.8 3.4v3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span id="calt">Today</span></button>
     <a class="ib" id="setb" href="#setup" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7.5h9M18.5 7.5H20M4 16.5h3.5M12 16.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="15.8" cy="7.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.8" cy="16.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></a>
   </div>
@@ -356,40 +364,85 @@ const S = {striver: {}, trk: {}, settings: {}, wlog: {}, exs: {}, food: {}, cfoo
 const LSK = 'grind:v2';
 try { const o = JSON.parse(localStorage.getItem(LSK) || '{}'); for (const k in S) if (o[k] && typeof o[k] === 'object') S[k] = o[k]; } catch {}
 const lsSave = () => { try { localStorage.setItem(LSK, JSON.stringify(S)); } catch {} };
-let db = null, sample = null, dbState = 'local', dirty = false;
-const chain = {}, pending = [];
-function write(path, data) {
-  chain[path] = (chain[path] || Promise.resolve())
-    .then(() => data == null ? db.doc(path).delete() : db.doc(path).set(data))
-    .catch(e => { console.warn('save failed', path, e); toast('Could not sync that change. It is saved on this device.'); });
-  return chain[path];
+let db = null, sample = null, dbState = 'waiting', dirty = false, lastSync = 0, slowT = null, failed = false;
+/* Every change goes into an outbox kept on this device until the database confirms it,
+   so nothing is lost when the connection is slow, missing or comes back later. */
+const QK = 'grind:q', SK = 'grind:synced';
+let Q = {}; try { const q = JSON.parse(localStorage.getItem(QK) || '{}'); if (q && typeof q === 'object') Q = q; } catch {}
+const qSave = () => { try { localStorage.setItem(QK, JSON.stringify(Q)); } catch {} };
+let seq = Date.now();
+const goodId = id => typeof id === 'string' && /^[A-Za-z0-9_.~:@+-]{1,200}$/.test(id) && id !== '.' && id !== '..';
+/* On a device that has never synced, whatever it saved locally is uploaded once (the database wins where both have the same entry). */
+let LOCAL0 = null; try { if (!localStorage.getItem(SK)) LOCAL0 = cl(S); } catch {}
+const firstSeen = new Set(), inflight = {};
+function send(path) {
+  const e = Q[path];
+  if (!db || !e || inflight[path]) return;
+  inflight[path] = 1;
+  const ref = db.doc(path);
+  (e.d == null ? ref.delete() : ref.set(e.d)).then(() => {
+    delete inflight[path];
+    if (Q[path] && Q[path].n === e.n) { delete Q[path]; qSave(); } else send(path);
+    lastSync = Date.now(); failed = false; syncUI();
+  }, err => {
+    delete inflight[path]; console.warn('save failed', path, err);
+    if (!failed) { failed = true; toast('Could not sync a change. It is kept on this device and will retry.'); }
+    syncUI();
+  });
 }
+const flush = () => Object.keys(Q).forEach(send);
+setInterval(() => { if (db && Object.keys(Q).length) flush(); }, 20000);
 function put(col, id, data) {
   S[col] = {...S[col]};
   if (data == null) delete S[col][id]; else S[col][id] = data;
   lsSave();
   const path = col + '/' + id;
-  if (db) return write(path, data);
-  if (dbState === 'connecting') pending.push([path, data]);
-  return Promise.resolve();
+  Q[path] = {d: data == null ? null : data, n: ++seq}; qSave();
+  send(path); syncUI();
 }
 async function connect() {
-  for (let i = 0; i < 40 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 150));
+  syncUI();
+  for (let i = 0; i < 160 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 250));
   hotSetup();
-  if (!(window.claude && window.claude.use)) return;
-  dbState = 'connecting';
-  const timer = setTimeout(() => { if (dbState === 'connecting') { dbState = 'local'; pending.length = 0; } }, 10000);
+  if (!(window.claude && window.claude.use)) { dbState = 'local'; syncUI(); return; }
+  dbState = 'connecting'; syncUI();
   window.claude.use('sample').then(s => { sample = s; soft(); }).catch(() => {});
   try { db = await window.claude.use('db'); } catch { db = null; }
-  if (!db) { dbState = 'local'; clearTimeout(timer); return; }
-  for (const col of Object.keys(S)) {
+  if (!db) { dbState = 'local'; syncUI(); soft(); return; }
+  slowT = setTimeout(() => { if (dbState === 'connecting') { dbState = 'slow'; syncUI(); } }, 10000);
+  const cols = Object.keys(S);
+  for (const col of cols) {
     db.collection(col).onSnapshot(snap => {
-      if (snap.metadata && snap.metadata.fromCache && !snap.docs.length) return;
+      const cache = !!(snap.metadata && snap.metadata.fromCache);
+      if (cache && !snap.docs.length) return;
       const o = {}; snap.docs.forEach(d => { o[d.id] = d.data(); });
-      S[col] = o; lsSave(); dbState = 'synced'; clearTimeout(timer); soft();
-    }, err => console.warn('subscribe', col, err));
+      if (!cache && LOCAL0 && !firstSeen.has(col)) {
+        firstSeen.add(col);
+        const L = LOCAL0[col] || {};
+        for (const id in L) { const p = col + '/' + id; if (!(id in o) && !Q[p] && goodId(id) && L[id] && typeof L[id] === 'object') Q[p] = {d: L[id], n: ++seq}; }
+        qSave();
+        if (firstSeen.size === cols.length) { try { localStorage.setItem(SK, '1'); } catch {} LOCAL0 = null; }
+      }
+      for (const p in Q) { const i = p.indexOf('/'); if (p.slice(0, i) !== col) continue; const id = p.slice(i + 1); if (Q[p].d == null) delete o[id]; else o[id] = Q[p].d; }
+      S[col] = o; lsSave();
+      if (!cache) { dbState = 'synced'; lastSync = Date.now(); clearTimeout(slowT); }
+      flush(); syncUI(); soft();
+    }, err => { console.warn('subscribe', col, err); dbState = 'offline'; syncUI(); });
   }
-  pending.splice(0).forEach(([p, d]) => write(p, d));
+  flush();
+}
+function syncInfo() {
+  const n = Object.keys(Q).length, w = n === 1 ? '1 change' : `${n} changes`;
+  if (dbState === 'synced') return n ? ['wait', 'Saving…', `${w} uploading to your Claude account`] : ['ok', 'Synced', 'Synced to your Claude account. The same data shows on every device where you open this page.'];
+  if (dbState === 'waiting' || dbState === 'connecting') return ['wait', 'Connecting…', 'Connecting to your Claude account. Anything you log now is kept and uploaded once connected.'];
+  if (dbState === 'slow') return ['wait', 'Still connecting…', `The connection is slow. ${n ? w + ' kept on this device and will upload' : 'Changes are kept on this device and will upload'} once it connects.`];
+  if (dbState === 'offline') return ['err', 'Sync stopped', `Lost the connection to your Claude account. Reload the page to reconnect${n ? `; ${w} are kept on this device and will upload then` : ''}.`];
+  return ['off', 'This device only', 'This copy is not connected to your Claude account, so it saves on this device only. Open the page from its claude.ai link while signed in to sync across devices.'];
+}
+function syncUI() {
+  const el = $('#sync'); if (!el) return;
+  const [c, t, l] = syncInfo();
+  el.className = 'sync ' + c; $('#synct').textContent = t; el.title = l; el.setAttribute('aria-label', `${t}: ${l} Open settings.`);
 }
 function soft() {
   const a = document.activeElement;
@@ -631,11 +684,11 @@ function dayStrip() {
 function row(it, o = {}) {
   const d = sDone(it.n), s = sStar(it.n);
   const link = it.k === 'p' ? (safe(it.u) || safe(it.tuf)) : safe(it.tuf);
-  const plat = it.k === 'p' ? (it.pf === 'LC' ? 'LeetCode' : it.pf === 'GFG' ? 'GeeksforGeeks' : 'Striver practice') : it.k === 'l' ? 'Theory' : 'Topic contest';
+  const plat = it.k === 'p' ? ({LC: 'LeetCode', GFG: 'GeeksforGeeks', C360: 'Code360'}[it.pf] || 'Striver practice') : it.k === 'l' ? 'Theory' : 'Topic contest';
   const diff = it.k === 'p' ? ({basic: 'Easy', core: 'Medium', pro: 'Hard'}[it.df] || '') : '';
-  const meta = [diff ? `<b class="df ${diff[0]}">${diff}</b>` : '', esc(plat) + (it.pr ? ' Premium' : ''), it.m === 'close' ? `<span title="${esc(it.nt)}">close variant</span>` : '', o.step ? esc(SHORT[it.s]) + (it.sub ? ' › ' + esc(it.sub) : '') : ''].filter(Boolean).join(' · ');
+  const meta = [diff ? `<b class="df ${diff[0]}">${diff}</b>` : '', esc(plat) + (it.pr ? ' Premium' : ''), it.m === 'close' ? 'close variant' : '', o.step ? esc(SHORT[it.s]) + (it.sub ? ' › ' + esc(it.sub) : '') : ''].filter(Boolean).join(' · ');
   return `<li class="it${d ? ' done' : ''}"><button class="ck" type="button" data-act="sd" data-n="${it.n}" aria-pressed="${d}" aria-label="Done: ${esc(it.l)}"><i></i></button>
-    <div class="tx"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(it.l)}</a><small>${meta}</small></div>
+    <div class="tx"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(it.l)}</a><small>${meta}</small>${it.k === 'p' && it.m === 'close' && it.nt ? `<small class="nt">${esc(it.nt)}</small>` : ''}</div>
     <div class="ac">${safe(it.yt) ? `<a class="ib" href="${esc(safe(it.yt))}" target="_blank" rel="noopener" aria-label="Video for ${esc(it.l)}" title="Video">${ICON.play}</a>` : ''}${it.k === 'p' && safe(it.tuf) ? `<a class="ib" href="${esc(safe(it.tuf))}" target="_blank" rel="noopener" aria-label="Striver page for ${esc(it.l)}" title="Striver page">${ICON.doc}</a>` : ''}<button class="ib star" type="button" data-act="ss" data-n="${it.n}" aria-pressed="${s}" aria-label="Star ${esc(it.l)} for revision" title="Star for revision">${ICON.star}</button></div></li>`;
 }
 function metroSteps() {
@@ -964,7 +1017,7 @@ function vSetup() {
         <div class="frm"><label>Goal<select id="s-goal">${[['bulk', 'Lean bulk (+250)'], ['maintain', 'Maintain'], ['cut', 'Cut (−400)']].map(([k, l]) => `<option value="${k}"${st.goal === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label><label>Maintenance kcal<input id="s-maint" inputmode="numeric" value="${esc(st.maint)}"></label><label>Protein g per kg<input id="s-ppk" inputmode="decimal" value="${esc(st.ppk)}"></label></div>
         <p class="note" style="margin-top:10px">Today's targets: ${num(T.kcal, 0)} kcal · ${num(T.p, 0)} g protein · ${num(T.c, 0)} g carbs · ${num(T.f, 0)} g fat.</p></div>
       <div class="card"><h3>Your data</h3>
-        <p class="note">${dbState === 'synced' ? 'Saved to your Claude account, so it follows you to any device where you open this page.' : dbState === 'connecting' ? 'Connecting to your Claude account…' : 'Saved in this browser only. Copy a backup now and then.'}</p>
+        <p class="note"><b style="color:var(--ink)">${esc(syncInfo()[1])}.</b> ${esc(syncInfo()[2])}${lastSync ? ` Last upload ${esc(new Date(lastSync).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}))}.` : ''}</p>
         <div class="row"><button class="btn ghost" type="button" data-act="bcopy">Copy backup</button></div>
         <textarea id="bout" readonly hidden aria-label="Backup text" style="margin-top:10px"></textarea>
         <details class="how"><summary>Restore from a backup</summary><textarea id="bin" placeholder="Paste backup text here" aria-label="Backup to restore"></textarea>
@@ -1023,8 +1076,8 @@ async function restore(o) {
   restoring = true;
   for (let i = 0; i < ops.length; i++) {
     const [c, id, d] = ops[i];
-    await put(c, id, d);
-    if (db) await new Promise(r => setTimeout(r, 60));
+    put(c, id, d);
+    if (db) await new Promise(r => setTimeout(r, 80));
     const st = $('#bst'); if (st && (i % 10 === 0 || i === ops.length - 1)) st.textContent = `Restoring ${i + 1} of ${ops.length}…`;
   }
   restoring = false;
