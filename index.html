@@ -187,6 +187,7 @@ details.step .list{margin-left:44px;padding-bottom:12px}
 h4.coh{margin:24px 0 2px;font-size:14px;color:var(--mute);font-weight:600}
 h4.coh:first-child{margin-top:4px}
 h4.coh span{font-weight:500}
+.svd{color:var(--green);font-weight:600}
 
 /* workout */
 .sess{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -828,7 +829,7 @@ function vCompanies() {
   if (!CO) return coWait();
   const all = [...coAll().values()], done = all.filter(i => cDone(i.s)).length, built = CO.idx.map(c => c.built).sort().pop();
   return `<div class="hd"><div><h1>Company sheets</h1><p class="sub">${all.length} problems across ${CO.idx.length} companies · the most asked in the last six months come first</p></div></div>
-    <div class="kpis"><div class="kpi"><b>${done}<em>/ ${all.length}</em></b><span>Done</span></div><div class="kpi"><b>${all.filter(i => cStar(i.s)).length}</b><span>Starred</span></div><div class="kpi"><b>${all.filter(i => i.r < 3).length}</b><span>Asked since ${coSince()}</span></div></div>
+    <div class="kpis"><div class="kpi"><b>${done}<em>/ ${all.length}</em></b><span>Done</span></div><div class="kpi"><b>${all.filter(i => cStar(i.s)).length}</b><span>Starred</span></div><div class="kpi"><b>${all.filter(i => i.r < 3).length}</b><span>Asked since ${coSince()}</span></div><div class="kpi"><b>${all.filter(i => svOf(i)).length}</b><span>Also in Striver, ${all.filter(i => { const v = svOf(i); return v && sDone(v.n); }).length} solved there</span></div></div>
     <div class="cos">${CO.idx.map(c => {
       const L = CO.by[c.slug].items, dn = L.filter(i => cDone(i.s)).length, rc = L.filter(i => i.r < 3).length;
       return `<a class="co" href="#dsa-co-${esc(c.slug)}"><b>${esc(c.name)}</b><small>${L.length} problems · ${rc ? `${rc} asked since ${coSince()}` : `none asked since ${coSince()}`}</small><span class="bar"><i style="width:${Math.round(100 * dn / (L.length || 1))}%"></i></span><small>${dn} of ${L.length} done</small></a>`;
@@ -836,16 +837,28 @@ function vCompanies() {
     <p class="note" style="margin-top:20px">From LeetCode's company tags (<a href="https://github.com/liquidslr/leetcode-company-wise-problems" target="_blank" rel="noopener">liquidslr/leetcode-company-wise-problems</a>, built ${esc(fLong(built))}). A problem you tick counts for every company that asks it.</p>`;
 }
 let coF = 'all', coDf = '', coQ = '';
+/* The Striver item for the same problem: by LeetCode link (its main link or Striver's own LeetCode link), else by exact title. */
+let SVM = null;
+const normT = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function svOf(it) {
+  if (!SVM) {
+    SVM = {};
+    for (const x of D.str.items) for (const u of [x.u, x.alt]) { const m = /leetcode\.com\/problems\/([a-z0-9-]+)/.exec(u || ''); if (m && !(m[1] in SVM)) SVM[m[1]] = x; }
+    for (const x of D.str.items) if (x.k === 'p' && !(('t:' + normT(x.l)) in SVM)) SVM['t:' + normT(x.l)] = x;
+  }
+  return SVM[it.s] || SVM['t:' + normT(it.t)] || null;
+}
 const DFN = {E: 'Easy', M: 'Medium', H: 'Hard'};
 function coRow(it) {
   const d = cDone(it.s), st = cStar(it.s), lc = 'https://leetcode.com/problems/' + encodeURIComponent(it.s) + '/', free = safe(it.fu);
   const plat = free ? 'GeeksforGeeks, free copy' : it.pr ? 'LeetCode Premium' : 'LeetCode';
-  const meta = [`<b class="df ${esc(it.d)}">${DFN[it.d] || ''}</b>`, plat, (it.tp || []).slice(0, 2).map(esc).join(', ')].filter(Boolean).join(' · ');
+  const sv = svOf(it), svt = sv ? (sDone(sv.n) ? '<span class="svd">Solved in Striver</span>' : `In Striver: ${esc(SHORT[sv.s])}`) : '';
+  const meta = [`<b class="df ${esc(it.d)}">${DFN[it.d] || ''}</b>`, plat, svt, sv ? '' : (it.tp || []).slice(0, 2).map(esc).join(', ')].filter(Boolean).join(' · ');
   return `<li class="it${d ? ' done' : ''}"><button class="ck" type="button" data-act="cd" data-s="${esc(it.s)}" aria-pressed="${d}" aria-label="Done: ${esc(it.t)}"><i></i></button>
     <div class="tx"><a href="${esc(free || lc)}" target="_blank" rel="noopener">${esc(it.id)}. ${esc(it.t)}</a><small>${meta}</small>${free ? '<small class="nt">The LeetCode original is Premium; this is the same problem, free.</small>' : ''}</div>
     <div class="ac">${free ? `<a class="ib" href="${esc(lc)}" target="_blank" rel="noopener" aria-label="LeetCode original of ${esc(it.t)} (Premium)" title="LeetCode original (Premium)">${ICON.doc}</a>` : ''}<button class="ib star" type="button" data-act="cs" data-s="${esc(it.s)}" aria-pressed="${st}" aria-label="Star ${esc(it.t)} for revision" title="Star for revision">${ICON.star}</button></div></li>`;
 }
-const coPass = it => (coF === 'all' || (coF === 'todo' && !cDone(it.s)) || (coF === 'done' && cDone(it.s)) || (coF === 'star' && cStar(it.s))) && (!coDf || it.d === coDf);
+const coPass = it => (coF === 'all' || (coF === 'todo' && !cDone(it.s)) || (coF === 'done' && cDone(it.s)) || (coF === 'star' && cStar(it.s)) || (coF === 'new' && !svOf(it))) && (!coDf || it.d === coDf);
 function coBody(c) {
   const q = coQ.trim().toLowerCase();
   const L = c.items.filter(it => coPass(it) && (!q || it.t.toLowerCase().includes(q) || String(it.id) === q || (it.tp || []).some(t => t.toLowerCase().includes(q))));
@@ -858,9 +871,10 @@ function vCompany(slug) {
   const c = CO.by[slug];
   if (!c) return `<p class="empty">There is no sheet for that company. <a href="#dsa-co">See all companies</a></p>`;
   const L = c.items, dn = L.filter(i => cDone(i.s)).length, rc = L.filter(i => i.r < 3).length;
-  const F = [['all', 'All'], ['todo', 'To do'], ['done', 'Done'], ['star', 'Starred']];
+  const F = [['all', 'All'], ['todo', 'To do'], ['done', 'Done'], ['star', 'Starred'], ['new', 'Not in Striver']];
+  const nsv = L.filter(i => svOf(i)).length;
   return `<nav class="cosw scroll" aria-label="Companies"><a class="chip" href="#dsa-co">All companies</a>${CO.idx.map(x => `<a class="chip" href="#dsa-co-${esc(x.slug)}"${x.slug === slug ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>
-    <div class="hd"><div><h1>${esc(c.name)}</h1><p class="sub">${dn} of ${L.length} done · ${rc ? `${rc} asked since ${coSince()}` : `none asked since ${coSince()}`} · most asked first</p></div></div>
+    <div class="hd"><div><h1>${esc(c.name)}</h1><p class="sub">${dn} of ${L.length} done · ${rc ? `${rc} asked since ${coSince()}` : `none asked since ${coSince()}`} · ${nsv} also in your Striver sheet</p></div></div>
     <div class="ctl"><input type="search" id="cq" placeholder="Search by name, number or topic" value="${esc(coQ)}" aria-label="Search ${esc(c.name)} problems"><div class="chips">${F.map(([k, l]) => `<button class="chip" type="button" data-act="cf" data-v="${k}" aria-pressed="${coF === k}">${l}</button>`).join('')}<span class="sep" aria-hidden="true"></span>${Object.entries(DFN).map(([k, l]) => `<button class="chip" type="button" data-act="cdf" data-v="${k}" aria-pressed="${coDf === k}">${l}</button>`).join('')}</div></div>
     <div id="colist" data-co="${esc(slug)}">${coBody(c)}</div>`;
 }
