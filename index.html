@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grind tracker</title>
-<meta name="claude:search" content="A personal training dashboard with two sections: a Striver A2Z DSA tracker with a daily problem queue, the full sheet, and system design and core CS checklists; and a bodybuilding log with an editable workout split, exercise form photos, set-by-set logging with automatic progressive overload, and a calorie and protein tracker. A calendar opens any day to show problems solved, sets lifted and calories eaten. Clean white layout with a metro-line progress bar. Similar to Boostcamp, MyFitnessPal and a LeetCode progress tracker.">
+<meta name="claude:search" content="A personal training dashboard with two sections: a Striver A2Z DSA tracker with a daily problem queue, the full sheet, company-wise LeetCode revision sheets for Google, Amazon, Meta, Microsoft, Apple, Uber, Stripe, Atlassian and Rubrik, and system design and core CS checklists; and a bodybuilding log with an editable workout split, exercise form photos, set-by-set logging with automatic progressive overload, and a calorie and protein tracker. A calendar opens any day to show problems solved, sets lifted and calories eaten. Clean white layout with a metro-line progress bar. Similar to Boostcamp, MyFitnessPal and a LeetCode progress tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1345,7 +1345,13 @@ addEventListener('hashchange', () => { closeCal(false); render(); window.scrollT
 addEventListener('resize', () => { if (calOpen) drawCal(); });
 addEventListener('claude:export', e => {
   if (!D) return;
-  if (routeKey() === 'dsa-sheet') e.detail.setRows('#sheet', D.str.items.map(it => ({Step: D.str.steps[it.s], Section: it.sub || '', Problem: it.l, Difficulty: ({basic: 'Easy', core: 'Medium', pro: 'Hard'}[it.df] || ''), Link: it.u || it.tuf, Striver: it.tuf, Done: sDone(it.n) ? 'yes' : '', Starred: sStar(it.n) ? 'yes' : ''})));
+  const key = routeKey();
+  if (key === 'dsa-sheet') e.detail.setRows('#sheet', D.str.items.map(it => ({Step: D.str.steps[it.s], Section: it.sub || '', Problem: it.l, Difficulty: ({basic: 'Easy', core: 'Medium', pro: 'Hard'}[it.df] || ''), Link: it.u || it.tuf, Striver: it.tuf, Done: sDone(it.n) ? 'yes' : '', Starred: sStar(it.n) ? 'yes' : ''})));
+  else if (key.startsWith('dsa-co-') && CO && CO.by[key.slice(7)]) {
+    const AGO = ['Last 30 days', '1–3 months ago', '3–6 months ago', 'More than 6 months ago'];
+    e.detail.setRows('#colist', CO.by[key.slice(7)].items.map(it => ({Number: it.id, Problem: it.t, Difficulty: DFN[it.d] || '', Asked: AGO[it.r] || '', Topics: (it.tp || []).join(', '), Link: safe(it.fu) || 'https://leetcode.com/problems/' + it.s + '/', Premium: it.pr && !it.fu ? 'yes' : '', 'In Striver': svOf(it) ? 'yes' : '', Done: cDone(it.s) ? 'yes' : '', Starred: cStar(it.s) ? 'yes' : ''})));
+  }
+  else if (key === 'dsa-co' && CO) e.detail.setRows('.cos', CO.idx.map(c => { const L = CO.by[c.slug].items; return {Company: c.name, Problems: L.length, ['Asked since ' + coSince()]: L.filter(i => i.r < 3).length, 'In Striver': L.filter(i => svOf(i)).length, Done: L.filter(i => cDone(i.s)).length}; }));
 });
 let lastDay = today();
 setInterval(() => { if (today() !== lastDay) { lastDay = today(); if (VD === lastDay) VD = null; soft(); } }, 60000);
