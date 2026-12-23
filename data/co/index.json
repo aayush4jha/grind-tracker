@@ -38,5 +38,13 @@
   "tagged": 326,
   "recent": 20,
   "built": "2026-12-23"
+ },
+ {
+  "name": "Stripe",
+  "slug": "stripe",
+  "n": 13,
+  "tagged": 13,
+  "recent": 2,
+  "built": "2026-12-23"
  }
 ]
