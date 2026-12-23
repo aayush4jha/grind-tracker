@@ -173,6 +173,13 @@ details.step .list{margin-left:44px;padding-bottom:12px}
 .res a small{display:block;font-weight:400}
 .res a:last-child{border-bottom:0}
 
+/* company sheets */
+.cos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.co{display:grid;gap:8px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-decoration:none}
+.co:hover{border-color:var(--mute)}
+.co b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.co small{font-size:14px}
+
 /* workout */
 .sess{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .exc{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:28px;padding:28px 0;border-top:1px solid var(--line)}
@@ -602,7 +609,7 @@ const dayFood = ds => (S.food[ds] && S.food[ds].items) || [];
 const sumF = L => L.reduce((a, x) => ({k: a.k + x.k, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f}), {k: 0, p: 0, c: 0, f: 0});
 
 /* ---------- routing ---------- */
-const TABS = {dsa: [['dsa', 'Today'], ['dsa-sheet', 'Sheet'], ['dsa-sd', 'System design'], ['dsa-cs', 'Core CS']],
+const TABS = {dsa: [['dsa', 'Today'], ['dsa-sheet', 'Sheet'], ['dsa-co', 'Companies'], ['dsa-sd', 'System design'], ['dsa-cs', 'Core CS']],
   body: [['body', 'Workout'], ['body-food', 'Nutrition'], ['body-progress', 'Progress'], ['body-program', 'Program']]};
 const DATED = ['dsa', 'body', 'body-food', 'body-progress'];
 const route = () => {
@@ -628,10 +635,11 @@ function render() {
   document.querySelectorAll('#sw a').forEach(a => a.toggleAttribute('aria-current', a.dataset.s === sec));
   $('#setb').toggleAttribute('aria-current', sec === 'setup');
   const tabs = $('#tabs'); tabs.hidden = sec === 'setup';
-  tabs.innerHTML = sec === 'setup' ? '' : TABS[sec].map(([h, l]) => `<a href="#${h}"${h === key ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  tabs.innerHTML = sec === 'setup' ? '' : TABS[sec].map(([h, l]) => `<a href="#${h}"${h === key || (h === 'dsa-co' && key.startsWith('dsa-co-')) ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   const cb = $('#calb'); cb.classList.toggle('on', !!VD); $('#calt').textContent = fDay(vd());
   cb.setAttribute('aria-label', `${VD ? 'Viewing' : 'Today,'} ${fLong(vd())}. Choose another date`);
-  const V = {dsa: vDsa, 'dsa-sheet': vSheet, 'dsa-sd': () => vTrack('sd'), 'dsa-cs': () => vTrack('cs'), body: vWorkout, 'body-food': vFood, 'body-progress': vProgress, 'body-program': vProgram, setup: vSetup}[key] || (sec === 'body' ? vWorkout : vDsa);
+  if (key.startsWith('dsa-co') && !CO) loadCo();
+  const V = key.startsWith('dsa-co-') ? () => vCompany(key.slice(7)) : {dsa: vDsa, 'dsa-sheet': vSheet, 'dsa-co': vCompanies, 'dsa-sd': () => vTrack('sd'), 'dsa-cs': () => vTrack('cs'), body: vWorkout, 'body-food': vFood, 'body-progress': vProgress, 'body-program': vProgram, setup: vSetup}[key] || (sec === 'body' ? vWorkout : vDsa);
   $('#view').innerHTML = (DATED.includes(key) ? dayStrip() : '') + V();
   if (key === 'body-food') fillUnits();
   drawAll();
@@ -789,6 +797,37 @@ function vTrack(key) {
     <aside><div class="card"><h3>Resources</h3><div class="res">${res.map(r => safe(r[2]) ? `<a href="${esc(safe(r[2]))}" target="_blank" rel="noopener">${esc(r[1])}<small>${esc(r[3])}</small></a>` : `<a>${esc(r[1])}<small>${esc(r[3])}</small></a>`).join('')}</div></div>
     <div class="card"><p class="note">You can tick topics early, but the plan keeps your days on DSA until the sheet is done.</p></div></aside></div>`;
 }
+
+/* ---------- company sheets ---------- */
+/* Built by scripts/build_companies.py from LeetCode company tags; loaded the first time the Companies tab opens. */
+let CO = null, coErr = '', coLoading = false;
+const getJSON = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' (' + r.status + ')'); return r.json(); };
+async function loadCo() {
+  if (CO || coLoading) return;
+  coLoading = true; coErr = '';
+  try {
+    const idx = await getJSON('data/co/index.json');
+    const docs = await Promise.all(idx.map(c => getJSON('data/co/' + encodeURIComponent(c.slug) + '.json')));
+    CO = {idx, by: Object.fromEntries(docs.map(d => [d.slug, d]))};
+  } catch (e) { coErr = e.message || String(e); }
+  coLoading = false; soft();
+}
+const coWait = () => coErr ? `<p class="empty">Could not load the company sheets: ${esc(coErr)}. <button class="btn ghost" type="button" data-act="coretry">Try again</button></p>` : '<p class="empty">Loading company sheets…</p>';
+/* The month six months before the sheets were built, so "asked since June" stays exact as the data ages. */
+function coSince() { const d = pd(CO.idx.map(c => c.built).sort().pop()); d.setMonth(d.getMonth() - 6); return d.toLocaleDateString('en-GB', {month: 'long'}); }
+function coAll() { const m = new Map(); for (const c of CO.idx) for (const it of CO.by[c.slug].items) if (!m.has(it.s)) m.set(it.s, it); return m; }
+function vCompanies() {
+  if (!CO) return coWait();
+  const all = [...coAll().values()], done = all.filter(i => cDone(i.s)).length, built = CO.idx.map(c => c.built).sort().pop();
+  return `<div class="hd"><div><h1>Company sheets</h1><p class="sub">${all.length} problems across ${CO.idx.length} companies · the most asked in the last six months come first</p></div></div>
+    <div class="kpis"><div class="kpi"><b>${done}<em>/ ${all.length}</em></b><span>Done</span></div><div class="kpi"><b>${all.filter(i => cStar(i.s)).length}</b><span>Starred</span></div><div class="kpi"><b>${all.filter(i => i.r < 3).length}</b><span>Asked since ${coSince()}</span></div></div>
+    <div class="cos">${CO.idx.map(c => {
+      const L = CO.by[c.slug].items, dn = L.filter(i => cDone(i.s)).length, rc = L.filter(i => i.r < 3).length;
+      return `<a class="co" href="#dsa-co-${esc(c.slug)}"><b>${esc(c.name)}</b><small>${L.length} problems · ${rc ? `${rc} asked since ${coSince()}` : `none asked since ${coSince()}`}</small><span class="bar"><i style="width:${Math.round(100 * dn / (L.length || 1))}%"></i></span><small>${dn} of ${L.length} done</small></a>`;
+    }).join('')}</div>
+    <p class="note" style="margin-top:20px">From LeetCode's company tags (<a href="https://github.com/liquidslr/leetcode-company-wise-problems" target="_blank" rel="noopener">liquidslr/leetcode-company-wise-problems</a>, built ${esc(fLong(built))}). A problem you tick counts for every company that asks it.</p>`;
+}
+const vCompany = slug => vCompanies();
 
 /* ---------- Body views ---------- */
 function weekLine(ds) {
@@ -1130,6 +1169,7 @@ document.addEventListener('click', ev => {
   else if (a === 'sunnew') { sunNew = true; render(); }
   else if (a === 'sf') { strF = b.dataset.v; render(); }
   else if (a === 'fstar') { strF = 'star'; }
+  else if (a === 'coretry') { coErr = ''; render(); }
   else if (a === 'set') logSet(b.dataset.ex, +b.dataset.i, true);
   else if (a === 'r30') restEnd += 30000;
   else if (a === 'rskip') { clearInterval(restT); $('#rest').hidden = true; }
