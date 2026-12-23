@@ -179,6 +179,14 @@ details.step .list{margin-left:44px;padding-bottom:12px}
 .co:hover{border-color:var(--mute)}
 .co b{font-size:19px;font-weight:700;letter-spacing:-.01em}
 .co small{font-size:14px}
+.cosw{display:flex;gap:8px;margin:-6px 0 22px;padding-bottom:4px}
+.cosw .chip{flex:none;display:inline-flex;align-items:center;text-decoration:none}
+.chip[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips .sep{width:1px;align-self:stretch;margin:6px 2px;background:var(--line)}
+@media(max-width:600px){.chips .sep{display:none}}
+h4.coh{margin:24px 0 2px;font-size:14px;color:var(--mute);font-weight:600}
+h4.coh:first-child{margin-top:4px}
+h4.coh span{font-weight:500}
 
 /* workout */
 .sess{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -827,7 +835,35 @@ function vCompanies() {
     }).join('')}</div>
     <p class="note" style="margin-top:20px">From LeetCode's company tags (<a href="https://github.com/liquidslr/leetcode-company-wise-problems" target="_blank" rel="noopener">liquidslr/leetcode-company-wise-problems</a>, built ${esc(fLong(built))}). A problem you tick counts for every company that asks it.</p>`;
 }
-const vCompany = slug => vCompanies();
+let coF = 'all', coDf = '', coQ = '';
+const DFN = {E: 'Easy', M: 'Medium', H: 'Hard'};
+function coRow(it) {
+  const d = cDone(it.s), st = cStar(it.s), lc = 'https://leetcode.com/problems/' + encodeURIComponent(it.s) + '/', free = safe(it.fu);
+  const plat = free ? 'GeeksforGeeks, free copy' : it.pr ? 'LeetCode Premium' : 'LeetCode';
+  const meta = [`<b class="df ${esc(it.d)}">${DFN[it.d] || ''}</b>`, plat, (it.tp || []).slice(0, 2).map(esc).join(', ')].filter(Boolean).join(' · ');
+  return `<li class="it${d ? ' done' : ''}"><button class="ck" type="button" data-act="cd" data-s="${esc(it.s)}" aria-pressed="${d}" aria-label="Done: ${esc(it.t)}"><i></i></button>
+    <div class="tx"><a href="${esc(free || lc)}" target="_blank" rel="noopener">${esc(it.id)}. ${esc(it.t)}</a><small>${meta}</small>${free ? '<small class="nt">The LeetCode original is Premium; this is the same problem, free.</small>' : ''}</div>
+    <div class="ac">${free ? `<a class="ib" href="${esc(lc)}" target="_blank" rel="noopener" aria-label="LeetCode original of ${esc(it.t)} (Premium)" title="LeetCode original (Premium)">${ICON.doc}</a>` : ''}<button class="ib star" type="button" data-act="cs" data-s="${esc(it.s)}" aria-pressed="${st}" aria-label="Star ${esc(it.t)} for revision" title="Star for revision">${ICON.star}</button></div></li>`;
+}
+const coPass = it => (coF === 'all' || (coF === 'todo' && !cDone(it.s)) || (coF === 'done' && cDone(it.s)) || (coF === 'star' && cStar(it.s))) && (!coDf || it.d === coDf);
+function coBody(c) {
+  const q = coQ.trim().toLowerCase();
+  const L = c.items.filter(it => coPass(it) && (!q || it.t.toLowerCase().includes(q) || String(it.id) === q || (it.tp || []).some(t => t.toLowerCase().includes(q))));
+  const G = ['Asked in the last 30 days', 'Asked 1–3 months ago', 'Asked 3–6 months ago', 'Asked more than 6 months ago'];
+  const out = [0, 1, 2, 3].map(r => { const g = L.filter(i => i.r === r); return g.length ? `<h4 class="coh">${G[r]} <span>· ${g.length}</span></h4><ul class="list">${g.map(coRow).join('')}</ul>` : ''; }).join('');
+  return out || '<p class="empty">No problems match.</p>';
+}
+function vCompany(slug) {
+  if (!CO) return coWait();
+  const c = CO.by[slug];
+  if (!c) return `<p class="empty">There is no sheet for that company. <a href="#dsa-co">See all companies</a></p>`;
+  const L = c.items, dn = L.filter(i => cDone(i.s)).length, rc = L.filter(i => i.r < 3).length;
+  const F = [['all', 'All'], ['todo', 'To do'], ['done', 'Done'], ['star', 'Starred']];
+  return `<nav class="cosw scroll" aria-label="Companies"><a class="chip" href="#dsa-co">All companies</a>${CO.idx.map(x => `<a class="chip" href="#dsa-co-${esc(x.slug)}"${x.slug === slug ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}</nav>
+    <div class="hd"><div><h1>${esc(c.name)}</h1><p class="sub">${dn} of ${L.length} done · ${rc ? `${rc} asked since ${coSince()}` : `none asked since ${coSince()}`} · most asked first</p></div></div>
+    <div class="ctl"><input type="search" id="cq" placeholder="Search by name, number or topic" value="${esc(coQ)}" aria-label="Search ${esc(c.name)} problems"><div class="chips">${F.map(([k, l]) => `<button class="chip" type="button" data-act="cf" data-v="${k}" aria-pressed="${coF === k}">${l}</button>`).join('')}<span class="sep" aria-hidden="true"></span>${Object.entries(DFN).map(([k, l]) => `<button class="chip" type="button" data-act="cdf" data-v="${k}" aria-pressed="${coDf === k}">${l}</button>`).join('')}</div></div>
+    <div id="colist" data-co="${esc(slug)}">${coBody(c)}</div>`;
+}
 
 /* ---------- Body views ---------- */
 function weekLine(ds) {
@@ -1170,6 +1206,14 @@ document.addEventListener('click', ev => {
   else if (a === 'sf') { strF = b.dataset.v; render(); }
   else if (a === 'fstar') { strF = 'star'; }
   else if (a === 'coretry') { coErr = ''; render(); }
+  else if (a === 'cd' || a === 'cs') {
+    const id = b.dataset.s, x = S.co[id] || {}, k = a === 'cd' ? 'd' : 's', o = k === 'd' ? 's' : 'd';
+    if (!goodId(id)) return;
+    put('co', id, x[k] ? (x[o] ? {...x, [k]: 0} : null) : {...x, [k]: 1, ...(k === 'd' ? {t: Date.now()} : {})});
+    render();
+  }
+  else if (a === 'cf') { coF = b.dataset.v; render(); }
+  else if (a === 'cdf') { coDf = coDf === b.dataset.v ? '' : b.dataset.v; render(); }
   else if (a === 'set') logSet(b.dataset.ex, +b.dataset.i, true);
   else if (a === 'r30') restEnd += 30000;
   else if (a === 'rskip') { clearInterval(restT); $('#rest').hidden = true; }
@@ -1268,6 +1312,7 @@ document.addEventListener('change', ev => {
 document.addEventListener('input', ev => {
   const el = ev.target;
   if (el.id === 'sq') { strQ = el.value; $('#sheet').innerHTML = sheetBody(); }
+  else if (el.id === 'cq') { coQ = el.value; const l = $('#colist'); if (l && CO && CO.by[l.dataset.co]) l.innerHTML = coBody(CO.by[l.dataset.co]); }
   else if (el.id === 'fq') { pick = null; est = null; $('#fextra').innerHTML = ''; fillUnits(); sugList(); }
   else if (el.classList.contains('err')) el.classList.remove('err');
 });
