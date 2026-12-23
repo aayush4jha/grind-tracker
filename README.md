@@ -1,6 +1,6 @@
 # Grind Tracker
 
-A personal tracker with two sections: **DSA** (Striver A2Z, then system design and core CS) and **Body** (a six-day training program and nutrition).
+A personal tracker with two sections: **DSA** (Striver A2Z, company revision sheets, then system design and core CS) and **Body** (a six-day training program and nutrition).
 
 ## DSA
 
@@ -11,6 +11,12 @@ A personal tracker with two sections: **DSA** (Striver A2Z, then system design a
 - **Sheet:** all 511 items, grouped into 20 steps, with search and filters.
   - Every practice problem links to a free problem on LeetCode, GeeksforGeeks or Code360. Links were matched by problem statement, not just by name.
   - Where no platform has the exact problem, the nearest one is marked "close variant", with a line saying what differs. The page icon opens Striver's own version.
+- **Companies:** revision sheets for Rubrik, Meta, Apple, Google, Uber, Stripe, Atlassian, Microsoft and Amazon.
+  - Built from LeetCode's company tags, with how often each problem was asked. Each sheet takes up to 100 problems: the ones asked in the last six months first, most asked first, then the most asked before that.
+  - Problems are grouped by when they were last asked: last 30 days, 1–3 months, 3–6 months, or earlier.
+  - Each problem says whether it is also in the Striver sheet and whether you solved it there. The Not in Striver filter lists the rest.
+  - Premium LeetCode problems are marked. Where a free copy of the same problem exists on GeeksforGeeks, the link opens that instead.
+  - A problem you tick counts for every company that asks it.
 - **System design** and **Core CS:** checklists for after the sheet is done.
 
 ## Body
@@ -66,12 +72,14 @@ A dot in the header shows the sync state; tap it for details:
 - amber: connecting or uploading;
 - grey: this device only (for example a copy hosted outside claude.ai, which saves to the browser's localStorage).
 
-Pages use plain hash routes: `#dsa`, `#dsa-sheet`, `#dsa-sd`, `#dsa-cs`, `#body`, `#body-food`, `#body-progress`, `#body-program` and `#setup`. Old `#dsa/sheet`-style links still work.
+Pages use plain hash routes: `#dsa`, `#dsa-sheet`, `#dsa-co` (all companies), `#dsa-co-google` (one company, by lowercase name), `#dsa-sd`, `#dsa-cs`, `#body`, `#body-food`, `#body-progress`, `#body-program` and `#setup`. Old `#dsa/sheet`-style links still work.
 
 ## Files
 
 - `index.html`: the whole app (HTML, CSS, JS).
 - `data/striver.json`: Striver A2Z items and their links.
+- `data/co/`: one file per company sheet, plus `index.json`.
+- `scripts/build_companies.py`: rebuilds the company sheets from [liquidslr/leetcode-company-wise-problems](https://github.com/liquidslr/leetcode-company-wise-problems) and checks every problem on LeetCode. Run `python3 scripts/build_companies.py` for all companies, or name some (`python3 scripts/build_companies.py Google Uber`). To add a company, put its folder name from that repo in `COMPANIES`.
 - `data/program.json`: the default exercises, sets, rep ranges, cues and weekly split. Your edits are saved separately and never change this file.
 - `data/foods.json`: food values per 100 g, plus serving sizes.
 - `data/tracks.json`: system design and core CS topics, with resources.
