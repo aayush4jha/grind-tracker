@@ -360,7 +360,7 @@ const ICON = {
 
 /* ---------- state + storage ---------- */
 let D = null;
-const S = {striver: {}, trk: {}, settings: {}, wlog: {}, exs: {}, food: {}, cfood: {}, bw: {}, prog: {}};
+const S = {striver: {}, trk: {}, settings: {}, wlog: {}, exs: {}, food: {}, cfood: {}, bw: {}, prog: {}, co: {}};
 const LSK = 'grind:v2';
 try { const o = JSON.parse(localStorage.getItem(LSK) || '{}'); for (const k in S) if (o[k] && typeof o[k] === 'object') S[k] = o[k]; } catch {}
 const lsSave = () => { try { localStorage.setItem(LSK, JSON.stringify(S)); } catch {} };
@@ -468,6 +468,9 @@ const vd = () => VD || today();
 /* ---------- DSA logic ---------- */
 const sDone = n => !!(S.striver[n] && S.striver[n].d);
 const sStar = n => !!(S.striver[n] && S.striver[n].s);
+/* Company sheets: progress is keyed by LeetCode slug, so a problem ticked under one company counts under every company that asks it. */
+const cDone = slug => !!(S.co[slug] && S.co[slug].d);
+const cStar = slug => !!(S.co[slug] && S.co[slug].s);
 const unitOf = it => it.k === 'p' ? 1 : it.k === 'l' ? 0.5 : 2;
 const units = L => L.reduce((a, it) => a + unitOf(it), 0);
 let CNT = {};
